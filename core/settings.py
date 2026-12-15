@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from datetime import timedelta
+from decimal import Decimal
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -269,3 +270,23 @@ LOGGING = {
         },
     },
 }
+
+# ── AI Coach (docs/v2-ai-coach-spec.md, sections 5 and 8) ──────────────────────
+def _env_decimal(name):
+    value = os.getenv(name, "").strip()
+    return Decimal(value) if value else None
+
+
+AI_MODEL_NAME = os.getenv("AI_MODEL_NAME", "gpt-5.4-mini")
+AI_GLOBAL_DAILY_TOKEN_LIMIT = int(os.getenv("AI_GLOBAL_DAILY_TOKEN_LIMIT", "50000"))
+AI_USER_DAILY_TOKEN_LIMIT = int(os.getenv("AI_USER_DAILY_TOKEN_LIMIT", "5000"))
+AI_USER_DAILY_MAX_GENERATIONS = int(os.getenv("AI_USER_DAILY_MAX_GENERATIONS", "3"))
+AI_MAX_PROMPT_TOKENS = int(os.getenv("AI_MAX_PROMPT_TOKENS", "1500"))
+AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "1200"))
+# After OpenAI reports insufficient_quota (prepaid credit spent), the AI Coach is off
+# for everyone this long, then the next request probes OpenAI again (spec 4.4).
+AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES = int(os.getenv("AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES", "30"))
+# Optional, USD per 1M tokens (OpenAI pricing page). Only used for
+# AIUsageLog.estimated_cost_usd; unset → cost recorded as 0. See apps/ai_coach/README.md.
+AI_PRICE_INPUT_PER_1M_USD = _env_decimal("AI_PRICE_INPUT_PER_1M_USD")
+AI_PRICE_OUTPUT_PER_1M_USD = _env_decimal("AI_PRICE_OUTPUT_PER_1M_USD")

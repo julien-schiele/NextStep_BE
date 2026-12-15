@@ -17,6 +17,11 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 RUN pip install "psycopg[binary]"
 
+# Pre-fetch the tiktoken encoding at build time: otherwise tiktoken downloads it
+# on first use, and prompt counting (AI Coach, Layer 4) would depend on the network.
+ENV TIKTOKEN_CACHE_DIR=/opt/tiktoken_cache
+RUN python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
+
 # Copy app code
 COPY . .
 

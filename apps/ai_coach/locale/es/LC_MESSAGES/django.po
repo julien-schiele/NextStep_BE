@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AI_COACH 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 22:26+0000\n"
+"POT-Creation-Date: 2026-12-15 23:46+0000\n"
 "PO-Revision-Date: 2026-12-15 22:30+0000\n"
 "Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -40,3 +40,19 @@ msgstr "Error del proveedor"
 #: apps/ai_coach/choices.py:16
 msgid "Rejected"
 msgstr "Rechazado"
+
+#: apps/ai_coach/exceptions.py:25
+msgid "Your request is too long. Please shorten your notes."
+msgstr "Tu solicitud es demasiado larga. Acorta tus notas."
+
+#: apps/ai_coach/exceptions.py:38
+msgid "The AI coach has reached its daily limit. Please try again later."
+msgstr "El coach de IA ha alcanzado su límite diario. Inténtalo más tarde."
+
+#: apps/ai_coach/exceptions.py:46
+msgid "You have reached your AI generation quota for the last 24 hours."
+msgstr "Has alcanzado tu cuota de generaciones de IA de las últimas 24 horas."
+
+#: apps/ai_coach/exceptions.py:54
+msgid "The AI coach is temporarily unavailable. Please try again later."
+msgstr "El coach de IA no está disponible temporalmente. Inténtalo más tarde."

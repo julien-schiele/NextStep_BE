@@ -1,0 +1,69 @@
+# ai_coach — AI Workout Generator (v2)
+
+Generates a workout (a `Program.content` blueprint) with OpenAI, grounded on existing exercises.
+Full design: [`docs/v2-ai-coach-spec.md`](../../../docs/v2-ai-coach-spec.md) in the parent repo.
+
+## What is implemented
+
+| Piece | File |
+|---|---|
+| `AIUsageLog`: one row per generation attempt, source of truth for all quotas | `models.py`, `choices.py` |
+| `TokenBudgetGuard`: Layer 4 (prompt ≤ 1500 tokens, tiktoken), Layer 2 (global 24h cap), Layer 3 (per-user 24h tokens + generations), reservation/settlement of `AIUsageLog` | `token_budget.py` |
+| Credit exhausted: switch-off for everyone during the cooldown, settlement as `INSUFFICIENT_QUOTA`, one email to `ADMIN_EMAIL` per cooldown | `token_budget.py` (`ensure_enabled`, `record_credit_exhausted`) |
+| Detection of OpenAI's `insufficient_quota` (vs an ordinary rate limit) | `llm_errors.py` |
+| API errors (`PROMPT_TOO_LARGE`, `GLOBAL_DAILY_CAP_REACHED`, `USER_QUOTA_EXCEEDED`, `AI_DISABLED`) | `exceptions.py` |
+
+Not yet: Layer 1 (DRF throttling), the OpenAI call, endpoints (`/api/ai/…`), frontend page.
+
+## Configuration
+
+All settings come from env (`core/settings.py`, examples in `.env.example` at the repo root).
+
+| Variable | Default | Role |
+|---|---|---|
+| `AI_MODEL_NAME` | `gpt-5.4-mini` | Model id, also selects the tiktoken encoding (fallback `o200k_base`) |
+| `AI_GLOBAL_DAILY_TOKEN_LIMIT` | `50000` | Layer 2, whole app, rolling 24h |
+| `AI_USER_DAILY_TOKEN_LIMIT` | `5000` | Layer 3, per user, rolling 24h |
+| `AI_USER_DAILY_MAX_GENERATIONS` | `3` | Layer 3, per user, rolling 24h |
+| `AI_MAX_PROMPT_TOKENS` | `1500` | Layer 4, checked before the call |
+| `AI_MAX_OUTPUT_TOKENS` | `1200` | Layer 4, passed to the provider as `max_output_tokens` |
+| `AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES` | `30` | Switch-off after `insufficient_quota`, then the next request probes OpenAI again |
+| `AI_PRICE_INPUT_PER_1M_USD` / `AI_PRICE_OUTPUT_PER_1M_USD` | empty | **Optional**, see below |
+
+## Cost tracking (`AI_PRICE_*`)
+
+The prices only feed `AIUsageLog.estimated_cost_usd`. **No guardrail uses them**: every limit
+is in tokens.
+
+- The OpenAI account runs on **prepaid credit without auto-recharge**, so spend is already
+  hard-capped by OpenAI: once the credit is spent, the API refuses calls (`insufficient_quota`).
+  The app then switches the AI Coach off for everyone for `AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES`
+  and emails `ADMIN_EMAIL` once (spec section 4.4). After topping up the credit, it resumes by
+  itself at the end of the cooldown.
+- Leave them empty and the app works normally: cost is recorded as `0`.
+- Set them (USD per 1M tokens, from OpenAI's pricing page for `AI_MODEL_NAME`) to see how fast
+  the credit is consumed, e.g. in the Django shell:
+
+  ```python
+  from django.db.models import Sum
+  from apps.ai_coach.models import AIUsageLog
+  AIUsageLog.objects.aggregate(Sum("estimated_cost_usd"))
+  ```
+- Token counts are always exact, so past costs can be recomputed later if prices were unset:
+  `prompt_tokens × input_price / 1e6 + completion_tokens × output_price / 1e6`.
+
+## tiktoken
+
+The `o200k_base` encoding is downloaded at image build time into `TIKTOKEN_CACHE_DIR`
+(`/opt/tiktoken_cache`, see `backend/Dockerfile`), so counting never needs the network in prod.
+Outside that image (CI, a fresh container), tiktoken downloads it on first use.
+
+## Tests & translations
+
+```bash
+docker compose exec django python manage.py test apps.ai_coach
+# Messages of this app only (other apps' .po untouched):
+docker compose exec django python manage.py makemessages -l en -l fr -l es \
+  --ignore='apps/programs/*' --ignore='apps/tracking/*' --ignore='apps/users/*' \
+  --ignore='apps/utils/*' --ignore='core/*' --ignore='apps/ai_coach/tests/*'
+```
