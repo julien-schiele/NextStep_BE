@@ -1,0 +1,42 @@
+# AI Coach
+# Copyright (C) 2026 Julien Schiélé
+# This file is distributed under the same license as the PACKAGE package.
+# Julien Schiélé <julien.schiele@gmail.com>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AI_COACH 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 22:26+0000\n"
+"PO-Revision-Date: 2026-12-15 22:30+0000\n"
+"Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
+"Language-Team: English <en@li.org>\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/ai_coach/choices.py:7
+msgid "Pending"
+msgstr "Pending"
+
+#: apps/ai_coach/choices.py:8
+msgid "Success"
+msgstr "Success"
+
+#: apps/ai_coach/choices.py:10
+msgid "Invalid output"
+msgstr "Invalid output"
+
+#: apps/ai_coach/choices.py:12
+msgid "Truncated"
+msgstr "Truncated"
+
+#: apps/ai_coach/choices.py:14
+msgid "Provider error"
+msgstr "Provider error"
+
+#: apps/ai_coach/choices.py:16
+msgid "Rejected"
+msgstr "Rejected"

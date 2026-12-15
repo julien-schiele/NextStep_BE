@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.programs.apps.ProgramsConfig",  # ot laod app AND signals
     "apps.tracking",
     "apps.utils",
+    "apps.ai_coach",
 ]
 
 MIDDLEWARE = [
