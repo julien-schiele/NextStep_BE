@@ -367,3 +367,29 @@ class SaveTests(APITestCase):
         self.assertEqual(self.api.post(SAVE_URL, {}, format="json").status_code, 400)
         self.assertEqual(self.save("not-a-uuid").status_code, 400)
         self.assertEqual(self.save(uuid.uuid4(), name="x" * 201).status_code, 400)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# No email to users: the only mail of the AI Coach is the admin credit alert
+# ─────────────────────────────────────────────────────────────────────────────
+@override_settings(ADMIN_EMAIL="admin@example.com")
+class NoUserEmailTests(APITestCase):
+    def test_full_flow_never_emails_users(self):
+        from django.core import mail
+
+        # generate + save + quota errors
+        draft_id = self.generate_ok().data["draft_id"]
+        self.assertEqual(self.save(draft_id).status_code, 201)
+        for _ in range(3):
+            make_log(self.user, status=AIUsageStatus.SUCCESS, total=100)
+        self.assertEqual(self.generate().status_code, 429)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # credit exhausted: one alert, to the admin only
+        self.client_mock.responses.create.side_effect = http_error(openai.RateLimitError, 429, "insufficient_quota")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.generate(client=self.client_for(self.other))
+        recipients = {address for message in mail.outbox for address in message.to + message.cc + message.bcc}
+        self.assertEqual(recipients, {"admin@example.com"})
+        self.assertNotIn(self.user.email, recipients)
+        self.assertNotIn(self.other.email, recipients)
