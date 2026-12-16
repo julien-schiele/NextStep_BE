@@ -1,0 +1,31 @@
+@startuml
+' AIUsageLog.status lifecycle — apps/ai_coach/choices.py, token_budget.py (implemented)
+title AIUsageLog.status
+
+[*] --> pending : reserve() passes L4, L2, L3\n(prompt + 1200 tokens reserved)
+[*] --> rejected : refused before any call\n(PROMPT_TOO_LARGE, GLOBAL_DAILY_CAP_REACHED,\nUSER_QUOTA_EXCEEDED, NOT_ENOUGH_EXERCISES)\n0 tokens
+
+pending --> success : settle(), valid output\nreal tokens + cost
+pending --> invalid_output : settle(), unknown key / bounds /\nProgramDataValidator\nreal tokens
+pending --> truncated : settle(), stopped at\nmax_output_tokens\nreal tokens
+pending --> provider_error : settle(), network / 5xx /\nrate limit → 0 tokens
+pending --> provider_error : record_credit_exhausted()\nerror_code=INSUFFICIENT_QUOTA, 0 tokens
+pending --> provider_error : older than 10 min (crashed request)\nerror_code=STALE_PENDING, reserved tokens kept
+
+success --> [*]
+invalid_output --> [*]
+truncated --> [*]
+provider_error --> [*]
+rejected --> [*]
+
+note right of pending
+  Counts as a generation and
+  for its reserved tokens.
+end note
+note right of provider_error
+  Never a generation.
+  INSUFFICIENT_QUOTA switches the
+  AI Coach off for everyone during
+  AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES.
+end note
+@enduml

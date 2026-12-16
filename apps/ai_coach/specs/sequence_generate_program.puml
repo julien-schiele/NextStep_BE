@@ -1,0 +1,116 @@
+@startuml
+' POST /api/ai/generate-program/ — docs/v2-ai-coach-spec.md, sections 4–6
+' Implemented: throttles, TokenBudgetGuard, AIUsageLog, llm_errors, exceptions.
+' <<planned>>: view, prompt builder, llm client, draft, response serializer.
+title AI Coach — generate a workout (POST /api/ai/generate-program/)
+autonumber
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor User
+participant "AI Coach page\n(Next.js, protectedPage)" as FE
+box "Django" #FDEDEC
+  participant "GenerateProgramView\n<<planned>>" as View
+  participant "AIBurstThrottle\nAISustainedThrottle" as Throttle
+  participant "Prompt builder\n<<planned>>" as Prompt
+  participant "TokenBudgetGuard" as Guard
+  participant "LLM client\n<<planned>>" as LLM
+end box
+database "PostgreSQL" as DB
+participant "OpenAI\n(Responses API)" as OpenAI
+
+User -> FE : goal, level, sessions/cycle, cycles, notes
+FE -> View : POST /api/ai/generate-program/\nAuthorization: Bearer _at, Accept-Language
+
+== Authentication & Layer 1 (DRF, before the handler) ==
+View -> View : JWTAuthenticationExcludeOptions + IsAuthenticated
+alt not authenticated
+  View --> FE : 401 (nothing consumed)
+end
+View -> Throttle : allow_request() — 5/min, 10/hour per user
+Throttle -> DB : read/write history (DatabaseCache "django_cache")
+alt over a rate
+  View --> FE : 429 THROTTLED + Retry-After
+end
+
+== Input & switch-off ==
+View -> View : validate body (Focus, Level, 1–4, 1–4, notes ≤ 200)
+alt invalid
+  View --> FE : 400 (field errors, translated)
+end
+alt OPENAI_API_KEY empty
+  View --> FE : 503 AI_DISABLED
+end
+
+== SQL grounding (4.1) ==
+View -> Prompt : build(goal, level, ...)
+Prompt -> DB : Exercise WHERE goals @> [goal]\nAND levels @> [level] LIMIT 25
+alt fewer than 4 exercises
+  Prompt -> Guard : log_rejection("NOT_ENOUGH_EXERCISES")
+  Guard -> DB : INSERT AIUsageLog(rejected, 0 tokens)
+  View --> FE : 422 NOT_ENOUGH_EXERCISES
+end
+Prompt --> View : system + user prompt\n(catalog keys E01…E25 → Exercise.id)
+
+== Guardrails: reserve() ==
+View -> Guard : reserve(system_prompt, user_prompt)
+Guard -> DB : INSUFFICIENT_QUOTA row in the cooldown window?
+alt credit known to be exhausted
+  Guard --> View : AIDisabled (no row written)
+  View --> FE : 503 AI_DISABLED + Retry-After
+end
+Guard -> Guard : Layer 4: tiktoken count ≤ 1500
+alt prompt too large
+  Guard -> DB : INSERT AIUsageLog(rejected, PROMPT_TOO_LARGE)
+  View --> FE : 400 PROMPT_TOO_LARGE
+end
+Guard -> DB : BEGIN; pg_advisory_xact_lock(AI_QUOTA)\nexpire pending > 10 min
+Guard -> DB : Layer 2: SUM(total_tokens) all users, last 24h
+alt usage + reservation > 50 000
+  Guard -> DB : COMMIT; INSERT AIUsageLog(rejected, GLOBAL_DAILY_CAP_REACHED)
+  View --> FE : 429 GLOBAL_DAILY_CAP_REACHED + Retry-After
+end
+Guard -> DB : Layer 3: user tokens and generations, last 24h
+alt tokens ≥ 5000 or generations ≥ 3
+  Guard -> DB : COMMIT; INSERT AIUsageLog(rejected, USER_QUOTA_EXCEEDED)
+  View --> FE : 429 USER_QUOTA_EXCEEDED + Retry-After
+end
+Guard -> DB : INSERT AIUsageLog(pending,\nprompt + 1200 tokens reserved); COMMIT
+Guard --> View : log (pending)
+
+== Model call (lock released) ==
+View -> LLM : generate(prompts, dynamic AIWorkout schema)
+LLM -> OpenAI : responses.parse(model=AI_MODEL_NAME,\ntext_format=AIWorkout, max_output_tokens=1200, store=False)
+alt insufficient_quota (prepaid credit spent)
+  OpenAI --> LLM : 429 code=insufficient_quota
+  View -> Guard : record_credit_exhausted(log)
+  note right of Guard : see sequence_credit_exhausted.puml
+  View --> FE : 503 AI_DISABLED + Retry-After
+else network / timeout / 5xx / rate_limit_exceeded
+  OpenAI --> LLM : error
+  View -> Guard : settle(log, provider_error, 0 tokens)
+  View --> FE : 502 AI_PROVIDER_ERROR
+else stopped at max_output_tokens
+  OpenAI --> LLM : status=incomplete
+  View -> Guard : settle(log, truncated, real usage)
+  View --> FE : 502 AI_OUTPUT_TRUNCATED
+else parsed output
+  OpenAI --> LLM : output_parsed + usage
+  LLM --> View : AIWorkout, usage
+end
+
+== Validation (defense in depth, 4.2) ==
+View -> View : keys in the request map; bounds per resolution
+View -> DB : Exercise.id IN (…) re-check
+View -> View : build Program.content (slugs, practice_zone from DB)\nProgramDataValidator on an unsaved Program
+alt any check fails
+  View -> Guard : settle(log, invalid_output, real usage)
+  View --> FE : 422 AI_INVALID_OUTPUT
+end
+View -> Guard : settle(log, success, input/output tokens)
+Guard -> DB : UPDATE AIUsageLog (real tokens, estimated_cost_usd)
+View -> DB : INSERT AIProgramDraft(user, payload, expires_at = +24h)
+View -> View : ProgramService(unsaved).compute_preview()
+View --> FE : 200 {draft_id, expires_at, program{… content.cycles}, quota}
+FE -> User : preview (ProgramSessionsTimeline) + Save / Regenerate
+@enduml

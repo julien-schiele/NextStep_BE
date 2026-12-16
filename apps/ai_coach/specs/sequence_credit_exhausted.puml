@@ -1,0 +1,54 @@
+@startuml
+' OpenAI prepaid credit spent — docs/v2-ai-coach-spec.md, section 4.4.
+' Implemented: llm_errors.is_insufficient_quota, TokenBudgetGuard.record_credit_exhausted /
+' ensure_enabled / credit_exhausted_until, admin email. <<planned>>: call site in the view.
+title AI Coach — OpenAI credit exhausted (insufficient_quota)
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor "User A" as A
+actor "User B" as B
+participant "GenerateProgramView\n<<planned>>" as View
+participant "TokenBudgetGuard" as Guard
+database "PostgreSQL" as DB
+participant "OpenAI" as OpenAI
+participant "SMTP\n(Mailhog in dev)" as Mail
+actor Admin
+
+== First refusal ==
+A -> View : POST generate-program
+View -> Guard : reserve() → pending log
+View -> OpenAI : responses.parse(...)
+OpenAI --> View : 429 {code: "insufficient_quota"}
+View -> View : llm_errors.is_insufficient_quota(exc) = true\n(rate_limit_exceeded stays a 502)
+View -> Guard : record_credit_exhausted(log)
+Guard -> DB : BEGIN; pg_advisory_xact_lock(AI_QUOTA)
+Guard -> DB : other INSUFFICIENT_QUOTA row in the last 30 min? → none
+Guard -> DB : settle: provider_error, error_code=INSUFFICIENT_QUOTA,\n0 tokens (not a generation); COMMIT
+Guard -> Mail : on_commit: one email to ADMIN_EMAIL
+Mail -> Admin : "AI Coach disabled: OpenAI credit exhausted"
+View -> Guard : ensure_enabled()
+Guard --> View : AIDisabled(retry_after ≈ 1800 s)
+View --> A : 503 AI_DISABLED + Retry-After
+
+== During the cooldown (AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES = 30) ==
+B -> View : POST generate-program
+View -> Guard : reserve()
+Guard -> DB : INSUFFICIENT_QUOTA row within 30 min → yes
+Guard --> View : AIDisabled (no row, no OpenAI call)
+View --> B : 503 AI_DISABLED + Retry-After
+note over View, DB : GET /api/ai/quota/ → can_generate=false,\nblocking_reason=AI_DISABLED for every user
+
+== After the cooldown: self-healing probe ==
+B -> View : POST generate-program
+View -> Guard : reserve() → pending log
+View -> OpenAI : responses.parse(...)
+alt credit topped up
+  OpenAI --> View : output + usage
+  View --> B : 200 (normal flow)
+else still empty
+  OpenAI --> View : 429 insufficient_quota
+  View -> Guard : record_credit_exhausted(log) → new 30 min window,\nnew single email
+  View --> B : 503 AI_DISABLED
+end
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+' POST /api/ai/save-program/ — docs/v2-ai-coach-spec.md, section 6. <<planned>>
+title AI Coach — save a generated workout (POST /api/ai/save-program/)
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor User
+participant "AI Coach page" as FE
+participant "SaveProgramView\n<<planned>>" as View
+database "PostgreSQL" as DB
+
+User -> FE : Save (optional new name)
+FE -> View : POST {draft_id, name?}
+View -> View : IsAuthenticated (no throttle, no model call)
+View -> DB : BEGIN; SELECT AIProgramDraft\nWHERE id = draft_id AND user = me FOR UPDATE
+alt unknown draft or another user's
+  View --> FE : 404 (existence not leaked)
+else already saved
+  View --> FE : 409 DRAFT_ALREADY_SAVED {program_id}
+else expired (expires_at < now)
+  View --> FE : 410 DRAFT_EXPIRED
+else valid
+  View -> DB : INSERT Program(is_public=false, owner=me,\nsource="ai", slug="ai_<12 hex>")
+  note right
+    Translations: request language,
+    copied to "en" when different
+    (parler fallback). save() re-runs
+    ProgramDataValidator.
+  end note
+  View -> DB : UPDATE draft.saved_program; COMMIT
+  View --> FE : 201 {program_id}
+  FE -> User : toast + router.push(/programs/{id})
+end
+
+== Afterwards: existing flows, scoped by P3/P4 ==
+FE -> View : GET /api/programs/{id}/ — Program.objects.visible_to(me)
+FE -> View : POST /api/user-programs/ {program} — only public or own
+@enduml

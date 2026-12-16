@@ -1,0 +1,29 @@
+@startuml
+' GET /api/ai/quota/ — docs/v2-ai-coach-spec.md, section 6. <<planned>> view, implemented guard.
+title AI Coach — quota card (GET /api/ai/quota/)
+autonumber
+skinparam responseMessageBelowArrow true
+
+participant "AI Coach page\n(server component)" as FE
+participant "QuotaView\n<<planned>>" as View
+participant "TokenBudgetGuard" as Guard
+database "PostgreSQL" as DB
+
+FE -> View : GET /api/ai/quota/ (fetchFromServer, cookies)
+View -> View : IsAuthenticated (not throttled, writes nothing)
+alt OPENAI_API_KEY empty
+  View --> FE : can_generate=false, blocking_reason=AI_DISABLED
+end
+View -> Guard : credit_exhausted_until()
+Guard -> DB : latest INSUFFICIENT_QUOTA row in the cooldown window
+View -> Guard : get_user_usage()
+Guard -> DB : SUM(total_tokens), COUNT(counted generations),\nMIN(created_at) — user, last 24h
+View -> DB : global usage (Layer 2) — only to decide can_generate
+View --> FE : 200 {tokens_used, tokens_limit, generations_used,\ngenerations_limit, can_generate, blocking_reason, resets_at}
+note right of View
+  blocking_reason precedence:
+  AI_DISABLED > GLOBAL_DAILY_CAP_REACHED > USER_QUOTA_EXCEEDED.
+  Global figures are never exposed.
+end note
+FE -> FE : AiQuotaCard; after any 429 on generate,\nthe page re-fetches this endpoint
+@enduml

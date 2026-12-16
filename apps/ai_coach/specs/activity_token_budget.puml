@@ -1,0 +1,44 @@
+@startuml
+' TokenBudgetGuard.reserve() and settle() — apps/ai_coach/token_budget.py (implemented)
+title TokenBudgetGuard — reserve() decision flow
+start
+:reserve(system_prompt, user_prompt);
+if (INSUFFICIENT_QUOTA row\nin the cooldown window?) then (yes)
+  :raise AIDisabled (503)\nno row written;
+  stop
+endif
+:Layer 4: tiktoken count\n(encoding of AI_MODEL_NAME, fallback o200k_base)\n+ 3 per message + 3 priming;
+if (prompt tokens > AI_MAX_PROMPT_TOKENS (1500)?) then (yes)
+  :INSERT rejected row (PROMPT_TOO_LARGE, 0 tokens);
+  :raise PromptTooLarge (400);
+  stop
+endif
+:reservation = prompt tokens + AI_MAX_OUTPUT_TOKENS (1200);
+partition "transaction + pg_advisory_xact_lock(AI_QUOTA)" {
+  :pending rows older than 10 min →\nprovider_error / STALE_PENDING (tokens kept);
+  :global = SUM(total_tokens), all users, last 24h;
+  if (global + reservation > AI_GLOBAL_DAILY_TOKEN_LIMIT (50 000)?) then (yes)
+    :decision = GlobalDailyCapReached (429);
+  else (no)
+    :user = SUM(total_tokens), COUNT(counted generations), last 24h;
+    if (user tokens ≥ 5000\nor generations ≥ 3?) then (yes)
+      :decision = UserQuotaExceeded (429);
+    else (no)
+      :INSERT pending row\n(prompt_tokens, completion_tokens = 1200);
+      :return log;
+      stop
+    endif
+  endif
+}
+:INSERT rejected row (decision code, 0 tokens)\nafter COMMIT;
+:raise decision (with retry_after = oldest counted row + 24h − now);
+stop
+
+legend right
+  Counted generation = pending, success, invalid_output, truncated.
+  provider_error and rejected never count; tokens always sum.
+  Then the view calls settle(log, status, real tokens) once:
+  success / invalid_output / truncated / provider_error,
+  cost = tokens × AI_PRICE_* / 1e6 (0 when prices are unset).
+endlegend
+@enduml

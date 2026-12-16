@@ -1,0 +1,86 @@
+@startuml
+' Data model of the AI Coach — docs/v2-ai-coach-spec.md, section 3
+hide circle
+skinparam linetype ortho
+skinparam shadowing true
+skinparam classFontSize 12
+title AI Coach — data model
+
+entity User #F9E79F {
+  +id : UUID
+  email : varchar
+}
+
+entity Exercise #5DADE2 {
+  +id : UUID
+  slug : varchar <<unique>>
+  practice_zone : enum("everywhere","climbing_gym")
+  resolution : enum("repetition","duration")
+  goals : varchar[] <<GIN>> (Focus)
+  levels : varchar[] <<GIN>> (Level)
+}
+
+entity Program #3498DB {
+  +id : UUID
+  slug : varchar <<unique>> ("ai_<12 hex>" for AI)
+  focus : enum
+  level : enum
+  is_public : boolean (false for AI)
+  content : jsonb (validated blueprint)
+  owner : FK -> User <<nullable>> (null = catalog)
+  source : enum("catalog","ai")
+}
+
+entity AIUsageLog #F5B7B1 {
+  +id : UUID
+  created_at : timestamptz <<indexed>>
+  updated_at : timestamptz
+  user : FK -> User <<nullable, SET_NULL>>
+  model_name : varchar(64)
+  prompt_tokens : int ≥ 0
+  completion_tokens : int ≥ 0
+  total_tokens : int ≥ 0
+  estimated_cost_usd : numeric(10,6)
+  status : enum <<indexed>>
+  error_code : varchar(64)
+  --
+  index (user, created_at)
+  index (created_at)
+}
+
+entity AIProgramDraft #FADBD8 {
+  <<planned>>
+  +id : UUID
+  user : FK -> User <<CASCADE>>
+  usage_log : 1-1 -> AIUsageLog
+  language : varchar(8)
+  request_params : jsonb
+  payload : jsonb (validated content + metadata)
+  expires_at : timestamptz (+24h)
+  saved_program : FK -> Program <<nullable>>
+}
+
+entity "django_cache" as Cache #EAECEE {
+  cache_key : varchar <<PK>>
+  value : text
+  expires : timestamptz
+  --
+  DRF throttle history (Layer 1),
+  shared by gunicorn workers
+}
+
+User ||--o{ AIUsageLog : "SET_NULL: tokens keep\ncounting globally"
+User ||--o{ AIProgramDraft
+User |o--o{ Program : owned_programs (CASCADE)
+AIUsageLog ||--o| AIProgramDraft
+AIProgramDraft }o--o| Program : saved_program
+Exercise }o..o{ Program : "referenced by slug\nin content (no FK)"
+
+legend right
+| Red | AI Coach app |
+| Light red | planned |
+| Blue | Program app |
+| Yellow | Auth app |
+| Grey | infrastructure table |
+endlegend
+@enduml
