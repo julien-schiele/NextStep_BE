@@ -11,9 +11,10 @@ Full design: [`docs/v2-ai-coach-spec.md`](../../../docs/v2-ai-coach-spec.md) in 
 | `TokenBudgetGuard`: Layer 4 (prompt ≤ 1500 tokens, tiktoken), Layer 2 (global 24h cap), Layer 3 (per-user 24h tokens + generations), reservation/settlement of `AIUsageLog` | `token_budget.py` |
 | Credit exhausted: switch-off for everyone during the cooldown, settlement as `INSUFFICIENT_QUOTA`, one email to `ADMIN_EMAIL` per cooldown | `token_budget.py` (`ensure_enabled`, `record_credit_exhausted`) |
 | Detection of OpenAI's `insufficient_quota` (vs an ordinary rate limit) | `llm_errors.py` |
-| API errors (`PROMPT_TOO_LARGE`, `GLOBAL_DAILY_CAP_REACHED`, `USER_QUOTA_EXCEEDED`, `AI_DISABLED`) | `exceptions.py` |
+| Layer 1: DRF throttling, 5/min and 10/hour per user, for generate-program only (`AIGenerationThrottleMixin`); history in the shared `DatabaseCache` | `throttles.py` |
+| API errors (`THROTTLED`, `PROMPT_TOO_LARGE`, `GLOBAL_DAILY_CAP_REACHED`, `USER_QUOTA_EXCEEDED`, `AI_DISABLED`), with `Retry-After` set by DRF from `wait` | `exceptions.py` |
 
-Not yet: Layer 1 (DRF throttling), the OpenAI call, endpoints (`/api/ai/…`), frontend page.
+Not yet: the OpenAI call, endpoints (`/api/ai/…`), frontend page.
 
 ## Configuration
 
@@ -51,6 +52,14 @@ is in tokens.
   ```
 - Token counts are always exact, so past costs can be recomputed later if prices were unset:
   `prompt_tokens × input_price / 1e6 + completion_tokens × output_price / 1e6`.
+
+## Throttling (Layer 1)
+
+Rates are in `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]` (`ai_burst` 5/min, `ai_sustained` 10/hour).
+The history is in the default cache, a `DatabaseCache` (table `django_cache`, created by
+`createcachetable` in `entrypoint.sh`) shared by the gunicorn workers: with a per-process cache
+each worker would count separately and the real limit would double. DRF's own throttle message
+is only half translated (it formats before translating), so `AIThrottled` uses this app's messages.
 
 ## tiktoken
 

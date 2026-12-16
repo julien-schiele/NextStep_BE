@@ -80,6 +80,22 @@ REST_FRAMEWORK = {
         "django_filters.rest_framework.DjangoFilterBackend",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # AI Coach, Layer 1 (apps/ai_coach/throttles.py): per authenticated user.
+    "DEFAULT_THROTTLE_RATES": {
+        "ai_burst": "5/min",
+        "ai_sustained": "10/hour",
+    },
+}
+
+# Shared by every gunicorn worker (throttle history must not be per-process).
+# The table is created by `createcachetable` in entrypoint.sh (and by the test runner).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        # Default 300 would cull throttle histories once there are ~150 active users.
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
 }
 
 ROOT_URLCONF = "core.urls"

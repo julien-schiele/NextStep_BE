@@ -3,18 +3,24 @@ AI Coach errors (docs/v2-ai-coach-spec.md, section 6).
 
 `default_code` is the stable, language-independent `code` of the API error envelope;
 `detail` is translated through the Accept-Language middleware and is what the web
-frontend displays. `retry_after` (seconds) feeds the Retry-After header on 429s.
+frontend displays. `retry_after` (seconds) is also exposed as `wait`, which DRF's
+exception handler turns into the Retry-After header.
 """
 
+import math
+
+from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, Throttled
 
 
 class AIServiceError(APIException):
     def __init__(self, detail=None, code=None, *, retry_after: int | None = None):
         super().__init__(detail, code)
         self.retry_after = retry_after
+        # DRF's exception handler sets Retry-After from `wait`.
+        self.wait = retry_after
 
 
 class PromptTooLarge(AIServiceError):
@@ -52,3 +58,28 @@ class AIDisabled(AIServiceError):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_code = "AI_DISABLED"
     default_detail = _("The AI coach is temporarily unavailable. Please try again later.")
+
+
+class AIThrottled(Throttled):
+    """
+    Layer 1: DRF throttling (AIBurstThrottle / AISustainedThrottle).
+
+    DRF's own Throttled formats its message before translating it, so the
+    "Expected available in N seconds" part stays in English; this message is
+    fully translated through this app's catalog.
+    """
+
+    default_code = "THROTTLED"
+
+    def __init__(self, wait=None):
+        if wait is None:
+            detail = gettext("Too many AI requests. Please try again later.")
+        else:
+            wait = math.ceil(wait)
+            detail = ngettext(
+                "Too many AI requests. Please try again in %(wait)d second.",
+                "Too many AI requests. Please try again in %(wait)d seconds.",
+                wait,
+            ) % {"wait": wait}
+        APIException.__init__(self, detail, self.default_code)
+        self.wait = wait
