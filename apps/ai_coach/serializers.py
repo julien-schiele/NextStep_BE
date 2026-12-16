@@ -67,10 +67,19 @@ class AIProgramPreviewSerializer(ProgramDetailSerializer):
         read_only_fields = fields
 
 
+class AIUsageSerializer(serializers.Serializer):
+    """Tokens of this generation (real usage reported by OpenAI)."""
+
+    prompt_tokens = serializers.IntegerField()
+    completion_tokens = serializers.IntegerField()
+    total_tokens = serializers.IntegerField()
+
+
 class GenerateProgramResponseSerializer(serializers.Serializer):
     draft_id = serializers.UUIDField()
     expires_at = serializers.DateTimeField()
     program = AIProgramPreviewSerializer()
+    usage = AIUsageSerializer()
     quota = AIQuotaSerializer()
 
 

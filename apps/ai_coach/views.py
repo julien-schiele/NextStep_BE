@@ -84,6 +84,11 @@ class GenerateProgramView(AIErrorEnvelopeMixin, AIGenerationThrottleMixin, APIVi
                 "draft_id": draft.id,
                 "expires_at": draft.expires_at,
                 "program": AIProgramPreviewSerializer(generated.program).data,
+                "usage": {
+                    "prompt_tokens": generated.usage_log.prompt_tokens,
+                    "completion_tokens": generated.usage_log.completion_tokens,
+                    "total_tokens": generated.usage_log.total_tokens,
+                },
                 "quota": quota_payload(request.user),
             }
         )

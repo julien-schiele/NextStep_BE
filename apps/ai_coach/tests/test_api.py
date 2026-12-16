@@ -19,6 +19,8 @@ from apps.ai_coach.choices import AIUsageStatus
 from apps.ai_coach.models import AIProgramDraft, AIUsageLog
 from apps.ai_coach.tests.test_token_budget import make_log
 from apps.ai_coach.tests.test_workout_generator import (
+    INPUT_TOKENS,
+    OUTPUT_TOKENS,
     GeneratorTestCase,
     http_error,
     workout_payload,
@@ -194,6 +196,10 @@ class GenerateTests(APITestCase):
         self.assertEqual((first["slug"], first["value"], second_cycle["value"]), (self.reps[0].slug, 10, 12))
         self.assertEqual(first["name"], self.reps[0].safe_translation_getter("name"))
 
+        self.assertEqual(
+            data["usage"],
+            {"prompt_tokens": INPUT_TOKENS, "completion_tokens": OUTPUT_TOKENS, "total_tokens": INPUT_TOKENS + OUTPUT_TOKENS},
+        )
         self.assertEqual(data["quota"]["generations_used"], 1)
         self.assertEqual(data["quota"]["tokens_used"], draft.usage_log.total_tokens)
         # Nothing is added to the user's programs until save.

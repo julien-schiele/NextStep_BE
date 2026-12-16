@@ -34,7 +34,7 @@ Demo accounts (decision D1): own limits and global pool (see Configuration); the
 | Endpoint | Success | Errors (`{"code", "detail"}`) |
 |---|---|---|
 | `GET quota/` | 200 `{tokens_used, tokens_limit, generations_used, generations_limit, can_generate, blocking_reason, resets_at}`; writes nothing | 401 |
-| `POST generate-program/` `{goal, level, sessions_per_cycle 1–4, cycles 1–4, notes ≤ 200}` | 200 `{draft_id, expires_at, program (same shape as GET /programs/{id}/), quota}` | 400 · 401 · 400 `PROMPT_TOO_LARGE` · 422 `NOT_ENOUGH_EXERCISES` / `AI_INVALID_OUTPUT` · 429 `THROTTLED` / `GLOBAL_DAILY_CAP_REACHED` / `USER_QUOTA_EXCEEDED` (+ `Retry-After`) · 502 `AI_OUTPUT_TRUNCATED` / `AI_PROVIDER_ERROR` · 503 `AI_DISABLED` |
+| `POST generate-program/` `{goal, level, sessions_per_cycle 1–4, cycles 1–4, notes ≤ 200}` | 200 `{draft_id, expires_at, program (same shape as GET /programs/{id}/), usage (this generation's tokens), quota}` | 400 · 401 · 400 `PROMPT_TOO_LARGE` · 422 `NOT_ENOUGH_EXERCISES` / `AI_INVALID_OUTPUT` · 429 `THROTTLED` / `GLOBAL_DAILY_CAP_REACHED` / `USER_QUOTA_EXCEEDED` (+ `Retry-After`) · 502 `AI_OUTPUT_TRUNCATED` / `AI_PROVIDER_ERROR` · 503 `AI_DISABLED` |
 | `POST save-program/` `{draft_id, name?}` | 201 `{program_id}`: private `Program` (`owner`, `source=ai`), texts in the generation language + `en` | 400 · 401 · 404 (unknown or another user's draft) · 409 `DRAFT_ALREADY_SAVED` + `program_id` · 410 `DRAFT_EXPIRED` |
 
 - Unauthenticated requests get **401** (JWT authentication answers 401, not 403), before throttles,
