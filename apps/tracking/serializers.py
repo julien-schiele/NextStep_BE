@@ -2,12 +2,23 @@ from apps.programs.choices import Level
 from apps.tracking.choices import Rating, Status, Usefunlness
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
+from apps.programs.models import Program
 from .models import UserProgram, UserProgramSession, UserProgramFeedback
 from apps.tracking.services import UserProgramService
 from drf_spectacular.utils import extend_schema_field
 
 
 class UserProgramSerializer(serializers.ModelSerializer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Enrollment only in a public program or one of the user's own: another user's
+        # private (AI-generated) program is rejected as "does not exist".
+        request = self.context.get("request")
+        if "program" in self.fields:
+            self.fields["program"].queryset = Program.objects.visible_to(
+                getattr(request, "user", None)
+            )
+
     next_cycle = serializers.SerializerMethodField()
     next_session_in_cycle = serializers.SerializerMethodField()
     program_name = serializers.SerializerMethodField()

@@ -16,6 +16,15 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/push_up.png"
     },
     {
@@ -35,6 +44,15 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/squat.png"
     },
     {
@@ -54,6 +72,15 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/plank.png"
     },
     {
@@ -73,6 +100,14 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "general_fitness"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/mountain_climber.png"
     },
     {
@@ -92,6 +127,14 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate"
+        ],
         "image": "exercises/images/glute_bridge.png"
     },
     {
@@ -111,6 +154,13 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate"
+        ],
         "image": "exercises/images/easy_traverse.png"
     },
     {
@@ -130,10 +180,19 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/mobility.png"
     },
     {
-        "practice_zone": "climbing_wall",
+        "practice_zone": "climbing_gym",
         "translations": {
             "en": {
                 "name": "Limit Boulder",
@@ -149,10 +208,16 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "advanced"
+        ],
         "image": "exercises/images/limit_boulder.png"
     },
     {
-        "practice_zone": "climbing_wall",
+        "practice_zone": "climbing_gym",
         "translations": {
             "en": {
                 "name": "Hollow Body",
@@ -168,10 +233,18 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/hollow_body.png"
     },
     {
-        "practice_zone": "climbing_wall",
+        "practice_zone": "climbing_gym",
         "translations": {
             "en": {
                 "name": "Lock-Off",
@@ -187,10 +260,17 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/lock_off.png"
     },
     {
-        "practice_zone": "climbing_wall",
+        "practice_zone": "climbing_gym",
         "translations": {
             "en": {
                 "name": "Dyno",
@@ -206,10 +286,17 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/dyno.png"
     },
     {
-        "practice_zone": "climbing_wall",
+        "practice_zone": "climbing_gym",
         "translations": {
             "en": {
                 "name": "Mantle",
@@ -225,10 +312,17 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/mantle.png"
     },
     {
-        "practice_zone": "climbing_wall",
+        "practice_zone": "climbing_gym",
         "translations": {
             "en": {
                 "name": "Heel Hook",
@@ -244,6 +338,13 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/heel_hook.png"
     },
     {
@@ -263,6 +364,13 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "beginner",
+            "intermediate"
+        ],
         "image": "exercises/images/basic_boulder.png"
     },
     {
@@ -282,6 +390,13 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/technical_boulder.png"
     },
     {
@@ -301,6 +416,14 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "general_fitness",
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/pull_up.png"
     },
     {
@@ -320,6 +443,12 @@
             }
         },
         "resolution": "repetition",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "advanced"
+        ],
         "image": "exercises/images/project_boulder.png"
     },
     {
@@ -339,6 +468,13 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/easy_hangboard.png"
     },
     {
@@ -358,6 +494,13 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "intermediate",
+            "advanced"
+        ],
         "image": "exercises/images/long_circuit.png"
     },
     {
@@ -377,6 +520,12 @@
             }
         },
         "resolution": "duration",
+        "goals": [
+            "climbing_performance"
+        ],
+        "levels": [
+            "advanced"
+        ],
         "image": "exercises/images/power_endurance_circuit.png"
     }
 ]

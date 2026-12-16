@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROGRAMS 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-03-10 23:39+0000\n"
+"POT-Creation-Date: 2026-12-16 01:36+0000\n"
 "PO-Revision-Date: 2026-01-30 19:31+0000\n"
 "Last-Translator: Your Name <you@example.com>\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -162,17 +162,33 @@ msgstr "Descarga / recuperación"
 msgid "Movement efficiency"
 msgstr "Eficiencia del movimiento"
 
-#: apps/programs/models.py:18
+#: apps/programs/choices.py:68
+msgid "Catalog"
+msgstr "Catálogo"
+
+#: apps/programs/choices.py:69
+msgid "AI generated"
+msgstr "Generado por IA"
+
+#: apps/programs/models.py:22
 msgid "Does this exercise count by repetitions or seconds?"
 msgstr "¿Se cuenta este ejercicio por repeticiones o por segundos?"
 
-#: apps/programs/models.py:30 apps/programs/models.py:85
+#: apps/programs/models.py:34 apps/programs/models.py:119
 msgid "Name"
 msgstr "Nombre"
 
-#: apps/programs/models.py:31 apps/programs/models.py:86
+#: apps/programs/models.py:35 apps/programs/models.py:120
 msgid "Description"
 msgstr "Descripción"
+
+#: apps/programs/models.py:55
+msgid "Program focuses this exercise fits."
+msgstr "Objetivos de programa a los que se adapta este ejercicio."
+
+#: apps/programs/models.py:61
+msgid "Levels this exercise suits."
+msgstr "Niveles a los que se adapta este ejercicio."
 
 #: apps/programs/services/program_validator.py:83
 #, python-format
@@ -186,10 +202,8 @@ msgstr ""
 "Slugs de ejercicios desconocidos en el contenido del programa: '%(missing)s'"
 
 #: apps/programs/services/program_validator.py:114
-#, fuzzy
-#| msgid "Program content must define a 'version'."
 msgid "Program content not parsed"
-msgstr "El contenido del programa debe definir una 'version'."
+msgstr "No se pudo analizar el contenido del programa."
 
 #: apps/programs/services/program_validator.py:129
 #, python-format

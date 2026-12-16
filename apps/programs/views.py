@@ -29,7 +29,8 @@ class ProgramViewSet(
     filterset_class = ProgramFilter
 
     def get_queryset(self):
-        return Program.objects.filter(is_public=True)
+        # Public catalog + the user's own private (AI-generated) programs; others' are 404.
+        return Program.objects.visible_to(self.request.user)
 
     def get_permissions(self):
         if self.request.method in permissions.SAFE_METHODS:
@@ -52,12 +53,12 @@ class ProgramFiltersView(views.APIView):
 
     @extend_schema(responses=ProgramFiltersSerializer)
     def get(self, request, *args, **kwargs):
-        used_levels = Program.objects.values_list("level", flat=True).distinct()
-        used_focuses = Program.objects.values_list("focus", flat=True).distinct()
+        # Only what the requester can see: other users' private programs must not leak.
+        programs = Program.objects.visible_to(request.user)
+        used_levels = programs.values_list("level", flat=True).distinct()
+        used_focuses = programs.values_list("focus", flat=True).distinct()
         used_focus_axes = set(
-            chain.from_iterable(
-                Program.objects.values_list("focus_axes", flat=True).distinct()
-            )
+            chain.from_iterable(programs.values_list("focus_axes", flat=True).distinct())
         )
 
         data = {

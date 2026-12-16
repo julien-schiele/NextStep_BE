@@ -26,6 +26,8 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "translations",
             "resolution",
             "practice_zone",
+            "goals",
+            "levels",
             "image",
             "gif",
             "video",
@@ -128,11 +130,12 @@ class ProgramDetailSerializer(serializers.ModelSerializer):
             "duration_days",
             "focus_axes",
             "level",
+            "source",
             "content",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "slug", "created_at", "updated_at"]
+        read_only_fields = ["id", "slug", "source", "created_at", "updated_at"]
 
     @extend_schema_field(ProgramDetailContentSerializer)
     def get_content(self, obj):
@@ -158,7 +161,9 @@ class ProgramListSerializer(serializers.ModelSerializer):
             "level",
             "focus",
             "duration_days",
+            "source",
         ]
+        read_only_fields = ["source"]
 
 
 # -------------------------------

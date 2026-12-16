@@ -225,6 +225,7 @@ SPECTACULAR_SETTINGS = {
         "FocusEnum": "apps.programs.choices.Focus",
         "LevelEnum": "apps.programs.choices.Level",
         "FocusAxisEnum": "apps.programs.choices.FocusAxis",
+        "ProgramSourceEnum": "apps.programs.choices.ProgramSource",
         "StatusEnum": "apps.tracking.choices.Status",
         "RatingEnum": "apps.tracking.choices.Rating",
         "UsefulnessEnum": "apps.tracking.choices.Usefunlness",
