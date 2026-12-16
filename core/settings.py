@@ -286,6 +286,13 @@ LOGGING = {
             "level": "ERROR",
             "propagate": False,
         },
+        # AI Coach: provider errors and timeouts are WARNING (error kind only, never
+        # prompts or completions); the root level would hide them in production.
+        "apps.ai_coach": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
     },
 }
 
