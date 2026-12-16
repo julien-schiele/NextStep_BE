@@ -37,7 +37,7 @@ from django.db import connection, transaction
 from django.db.models import Count, Min, Q, Sum
 from django.utils import timezone
 
-from apps.ai_coach.choices import AIUsageStatus
+from apps.ai_coach.choices import AIBlockingReason, AIUsageStatus
 from apps.ai_coach.exceptions import (
     AIDisabled,
     AIServiceError,
@@ -102,6 +102,20 @@ class UsageSnapshot:
     @property
     def resets_at(self) -> datetime | None:
         return self.oldest_counted_at + WINDOW if self.oldest_counted_at else None
+
+
+@dataclass(frozen=True)
+class QuotaStatus:
+    """What GET /api/ai/quota/ returns (global figures are never exposed)."""
+
+    usage: UsageSnapshot
+    tokens_limit: int
+    generations_limit: int
+    blocking_reason: str | None
+
+    @property
+    def can_generate(self) -> bool:
+        return self.blocking_reason is None
 
 
 class TokenBudgetGuard:
@@ -317,6 +331,34 @@ class TokenBudgetGuard:
         return cost.quantize(COST_QUANTUM, rounding=ROUND_HALF_UP)
 
     # ----------------- USAGE -----------------
+
+    def quota_status(self) -> QuotaStatus:
+        """
+        Read-only view of the same checks reserve() runs, without writing anything.
+
+        Precedence: AI_DISABLED (empty key or credit exhausted) > GLOBAL_DAILY_CAP_REACHED
+        > USER_QUOTA_EXCEEDED. The global check uses the smallest possible reservation
+        (max output tokens), so the button is only disabled when no call could pass.
+        """
+        now = timezone.now()
+        usage = self._usage(now, user=self.user)
+        if not settings.OPENAI_API_KEY or self.credit_exhausted_until():
+            reason = AIBlockingReason.AI_DISABLED
+        elif self._usage(now).tokens_used + self.max_output_tokens > self.global_token_limit:
+            reason = AIBlockingReason.GLOBAL_DAILY_CAP_REACHED
+        elif (
+            usage.tokens_used >= self.user_token_limit
+            or usage.generations_used >= self.user_max_generations
+        ):
+            reason = AIBlockingReason.USER_QUOTA_EXCEEDED
+        else:
+            reason = None
+        return QuotaStatus(
+            usage=usage,
+            tokens_limit=self.user_token_limit,
+            generations_limit=self.user_max_generations,
+            blocking_reason=reason.value if reason else None,
+        )
 
     def get_user_usage(self) -> UsageSnapshot:
         """Current user's rolling-24h usage (for GET /api/ai/quota/)."""

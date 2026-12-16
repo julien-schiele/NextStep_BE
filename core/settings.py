@@ -223,6 +223,7 @@ SPECTACULAR_SETTINGS = {
         "ResolutionEnum": "apps.programs.choices.Resolution",
         "PracticeZoneEnum": "apps.programs.choices.PracticeZone",
         "FocusEnum": "apps.programs.choices.Focus",
+        "AIBlockingReasonEnum": "apps.ai_coach.choices.AIBlockingReason",
         "LevelEnum": "apps.programs.choices.Level",
         "FocusAxisEnum": "apps.programs.choices.FocusAxis",
         "ProgramSourceEnum": "apps.programs.choices.ProgramSource",
@@ -311,6 +312,8 @@ AI_MAX_PROMPT_TOKENS = int(os.getenv("AI_MAX_PROMPT_TOKENS", "1500"))
 AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "1200"))
 # After OpenAI reports insufficient_quota (prepaid credit spent), the AI Coach is off
 # for everyone this long, then the next request probes OpenAI again (spec 4.4).
+# Generated workouts not saved within this delay can no longer be saved (410).
+AI_DRAFT_TTL_HOURS = int(os.getenv("AI_DRAFT_TTL_HOURS", "24"))
 AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES = int(os.getenv("AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES", "30"))
 # Optional, USD per 1M tokens (OpenAI pricing page). Only used for
 # AIUsageLog.estimated_cost_usd; unset → cost recorded as 0. See apps/ai_coach/README.md.

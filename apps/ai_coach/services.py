@@ -16,12 +16,15 @@ and a pending reservation never outlives the request.
 
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import timedelta
 
 import openai
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.utils import translation
+from django.db import transaction
+from django.utils import timezone, translation
+from rest_framework.exceptions import NotFound
 
 from apps.programs.choices import Focus, Level, ProgramSource
 from apps.programs.models import Exercise, Program
@@ -34,10 +37,12 @@ from .exceptions import (
     AIInvalidOutput,
     AIOutputTruncated,
     AIProviderError,
+    DraftAlreadySaved,
+    DraftExpired,
     NotEnoughExercises,
 )
 from .llm_errors import is_insufficient_quota
-from .models import AIUsageLog
+from .models import AIProgramDraft, AIUsageLog
 from .prompt import (
     CONDITION_MAX_LENGTH,
     CONDITIONS_MAX_ITEMS,
@@ -280,7 +285,7 @@ class WorkoutGeneratorService:
             level=request.level,
             focus_axes=list(dict.fromkeys(workout.focus_axes)),
             content=content,
-            slug=f"{AI_SLUG_PREFIX}{uuid.uuid4().hex[:12]}",
+            slug=new_ai_slug(),
         )
         program.set_current_language(self.language)
         program.name = workout.name.strip()
@@ -325,3 +330,79 @@ class WorkoutGeneratorService:
                 not 0 < len(c.strip()) <= CONDITION_MAX_LENGTH for c in conditions
             ):
                 raise _InvalidOutput(OUT_OF_BOUNDS)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Drafts (spec sections 3 and 6): generate-program/ stores, save-program/ persists
+# ─────────────────────────────────────────────────────────────────────────────
+TRANSLATED_FIELDS = ("name", "description", "realistic_if", "not_realistic_if")
+
+
+def new_ai_slug() -> str:
+    return f"{AI_SLUG_PREFIX}{uuid.uuid4().hex[:12]}"
+
+
+def create_draft(user, request: WorkoutRequest, generated: GeneratedWorkout, language: str) -> AIProgramDraft:
+    program = generated.program
+    return AIProgramDraft.objects.create(
+        user=user,
+        usage_log=generated.usage_log,
+        language=language,
+        request_params=asdict(request),
+        payload={
+            "name": program.name,
+            "description": program.description,
+            "realistic_if": program.realistic_if,
+            "not_realistic_if": program.not_realistic_if,
+            "focus": program.focus,
+            "level": program.level,
+            "focus_axes": program.focus_axes,
+            "content": program.content,
+        },
+        expires_at=timezone.now() + timedelta(hours=settings.AI_DRAFT_TTL_HOURS),
+    )
+
+
+@transaction.atomic
+def save_draft(user, draft_id, name: str | None = None) -> Program:
+    """
+    Persist a draft as a private Program of `user` (owner, source=ai).
+
+    Another user's draft is 404, like an unknown one, so its existence does not leak.
+    Texts are written in the generation language and copied to "en" when different,
+    so parler's "en" fallback always resolves. Program.save() re-runs ProgramDataValidator.
+    """
+    try:
+        draft = AIProgramDraft.objects.select_for_update().get(pk=draft_id, user=user)
+    except AIProgramDraft.DoesNotExist:
+        raise NotFound() from None
+    if draft.saved_program_id:
+        raise DraftAlreadySaved(draft.saved_program_id)
+    if draft.expires_at <= timezone.now():
+        raise DraftExpired()
+
+    payload = draft.payload
+    texts = {field: payload[field] for field in TRANSLATED_FIELDS}
+    if name and name.strip():
+        texts["name"] = name.strip()
+
+    program = Program(
+        owner=user,
+        source=ProgramSource.AI,
+        is_public=False,
+        focus=payload["focus"],
+        level=payload["level"],
+        focus_axes=payload["focus_axes"],
+        content=payload["content"],
+        slug=new_ai_slug(),
+    )
+    for language in dict.fromkeys([draft.language, "en"]):
+        program.set_current_language(language)
+        for field, value in texts.items():
+            setattr(program, field, value)
+    program.set_current_language(draft.language)
+    program.save()
+
+    draft.saved_program = program
+    draft.save(update_fields=["saved_program", "updated_at"])
+    return program

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AI_COACH 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 03:16+0000\n"
+"POT-Creation-Date: 2026-12-16 19:30+0000\n"
 "PO-Revision-Date: 2026-12-15 22:30+0000\n"
 "Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
 "Language-Team: English <en@li.org>\n"
@@ -41,6 +41,18 @@ msgstr "Provider error"
 msgid "Rejected"
 msgstr "Rejected"
 
+#: apps/ai_coach/choices.py:22
+msgid "AI coach disabled"
+msgstr "AI coach disabled"
+
+#: apps/ai_coach/choices.py:23
+msgid "Daily limit of the AI coach reached"
+msgstr "Daily limit of the AI coach reached"
+
+#: apps/ai_coach/choices.py:24
+msgid "Your daily quota is used up"
+msgstr "Your daily quota is used up"
+
 #: apps/ai_coach/exceptions.py:31
 msgid "Your request is too long. Please shorten your notes."
 msgstr "Your request is too long. Please shorten your notes."
@@ -69,17 +81,27 @@ msgstr "The AI coach produced an invalid workout. Please try again."
 msgid ""
 "The generated workout was too long and got cut off. Try fewer sessions or "
 "cycles."
-msgstr "The generated workout was too long and got cut off. Try fewer sessions or cycles."
+msgstr ""
+"The generated workout was too long and got cut off. Try fewer sessions or "
+"cycles."
 
 #: apps/ai_coach/exceptions.py:96
 msgid "The AI service did not answer. Please try again in a moment."
 msgstr "The AI service did not answer. Please try again in a moment."
 
-#: apps/ai_coach/exceptions.py:112
+#: apps/ai_coach/exceptions.py:104
+msgid "This workout has already been saved."
+msgstr "This workout has already been saved."
+
+#: apps/ai_coach/exceptions.py:116
+msgid "This generated workout has expired. Please generate a new one."
+msgstr "This generated workout has expired. Please generate a new one."
+
+#: apps/ai_coach/exceptions.py:132
 msgid "Too many AI requests. Please try again later."
 msgstr "Too many AI requests. Please try again later."
 
-#: apps/ai_coach/exceptions.py:116
+#: apps/ai_coach/exceptions.py:136
 #, python-format
 msgid "Too many AI requests. Please try again in %(wait)d second."
 msgid_plural "Too many AI requests. Please try again in %(wait)d seconds."

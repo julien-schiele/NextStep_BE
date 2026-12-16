@@ -1,11 +1,11 @@
 @startuml
-' GET /api/ai/quota/ — docs/v2-ai-coach-spec.md, section 6. <<planned>> view, implemented guard.
+' GET /api/ai/quota/ — docs/v2-ai-coach-spec.md, section 6. AIQuotaView + TokenBudgetGuard.quota_status().
 title AI Coach — quota card (GET /api/ai/quota/)
 autonumber
 skinparam responseMessageBelowArrow true
 
 participant "AI Coach page\n(server component)" as FE
-participant "QuotaView\n<<planned>>" as View
+participant "AIQuotaView" as View
 participant "TokenBudgetGuard" as Guard
 database "PostgreSQL" as DB
 

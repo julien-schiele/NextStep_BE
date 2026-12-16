@@ -1,12 +1,12 @@
 @startuml
-' POST /api/ai/save-program/ — docs/v2-ai-coach-spec.md, section 6. <<planned>>
+' POST /api/ai/save-program/ — docs/v2-ai-coach-spec.md, section 6. SaveProgramView + services.save_draft().
 title AI Coach — save a generated workout (POST /api/ai/save-program/)
 autonumber
 skinparam responseMessageBelowArrow true
 
 actor User
 participant "AI Coach page" as FE
-participant "SaveProgramView\n<<planned>>" as View
+participant "SaveProgramView" as View
 database "PostgreSQL" as DB
 
 User -> FE : Save (optional new name)

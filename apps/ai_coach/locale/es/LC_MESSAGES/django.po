@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AI_COACH 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 03:16+0000\n"
+"POT-Creation-Date: 2026-12-16 19:30+0000\n"
 "PO-Revision-Date: 2026-12-15 22:30+0000\n"
 "Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -41,6 +41,18 @@ msgstr "Error del proveedor"
 msgid "Rejected"
 msgstr "Rechazado"
 
+#: apps/ai_coach/choices.py:22
+msgid "AI coach disabled"
+msgstr "Coach IA desactivado"
+
+#: apps/ai_coach/choices.py:23
+msgid "Daily limit of the AI coach reached"
+msgstr "Límite diario del coach IA alcanzado"
+
+#: apps/ai_coach/choices.py:24
+msgid "Your daily quota is used up"
+msgstr "Tu cuota diaria está agotada"
+
 #: apps/ai_coach/exceptions.py:31
 msgid "Your request is too long. Please shorten your notes."
 msgstr "Tu solicitud es demasiado larga. Acorta tus notas."
@@ -59,7 +71,9 @@ msgstr "El coach de IA no está disponible temporalmente. Inténtalo más tarde.
 
 #: apps/ai_coach/exceptions.py:69
 msgid "Not enough exercises match this goal and level to build a workout."
-msgstr "No hay suficientes ejercicios para este objetivo y nivel para crear un entrenamiento."
+msgstr ""
+"No hay suficientes ejercicios para este objetivo y nivel para crear un "
+"entrenamiento."
 
 #: apps/ai_coach/exceptions.py:78
 msgid "The AI coach produced an invalid workout. Please try again."
@@ -69,17 +83,27 @@ msgstr "El coach IA generó un entrenamiento no válido. Inténtalo de nuevo."
 msgid ""
 "The generated workout was too long and got cut off. Try fewer sessions or "
 "cycles."
-msgstr "El entrenamiento generado era demasiado largo y se cortó. Prueba con menos sesiones o ciclos."
+msgstr ""
+"El entrenamiento generado era demasiado largo y se cortó. Prueba con menos "
+"sesiones o ciclos."
 
 #: apps/ai_coach/exceptions.py:96
 msgid "The AI service did not answer. Please try again in a moment."
 msgstr "El servicio de IA no respondió. Inténtalo de nuevo en un momento."
 
-#: apps/ai_coach/exceptions.py:112
+#: apps/ai_coach/exceptions.py:104
+msgid "This workout has already been saved."
+msgstr "Este entrenamiento ya se ha guardado."
+
+#: apps/ai_coach/exceptions.py:116
+msgid "This generated workout has expired. Please generate a new one."
+msgstr "Este entrenamiento generado ha caducado. Genera uno nuevo."
+
+#: apps/ai_coach/exceptions.py:132
 msgid "Too many AI requests. Please try again later."
 msgstr "Demasiadas solicitudes de IA. Inténtalo de nuevo más tarde."
 
-#: apps/ai_coach/exceptions.py:116
+#: apps/ai_coach/exceptions.py:136
 #, python-format
 msgid "Too many AI requests. Please try again in %(wait)d second."
 msgid_plural "Too many AI requests. Please try again in %(wait)d seconds."

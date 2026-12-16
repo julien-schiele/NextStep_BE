@@ -48,16 +48,15 @@ entity AIUsageLog #F5B7B1 {
   index (created_at)
 }
 
-entity AIProgramDraft #FADBD8 {
-  <<planned>>
+entity AIProgramDraft #F5B7B1 {
   +id : UUID
   user : FK -> User <<CASCADE>>
-  usage_log : 1-1 -> AIUsageLog
+  usage_log : 1-1 -> AIUsageLog <<PROTECT>>
   language : varchar(8)
   request_params : jsonb
   payload : jsonb (validated content + metadata)
   expires_at : timestamptz (+24h)
-  saved_program : FK -> Program <<nullable>>
+  saved_program : FK -> Program <<nullable, SET_NULL>>
 }
 
 entity "django_cache" as Cache #EAECEE {
@@ -78,7 +77,6 @@ Exercise }o..o{ Program : "referenced by slug\nin content (no FK)"
 
 legend right
 | Red | AI Coach app |
-| Light red | planned |
 | Blue | Program app |
 | Yellow | Auth app |
 | Grey | infrastructure table |

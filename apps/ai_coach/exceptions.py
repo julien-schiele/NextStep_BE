@@ -96,6 +96,26 @@ class AIProviderError(AIServiceError):
     default_detail = _("The AI service did not answer. Please try again in a moment.")
 
 
+class DraftAlreadySaved(AIServiceError):
+    """save-program/ called again for a draft already saved; the body carries program_id."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "DRAFT_ALREADY_SAVED"
+    default_detail = _("This workout has already been saved.")
+
+    def __init__(self, program_id):
+        super().__init__()
+        self.extra = {"program_id": str(program_id)}
+
+
+class DraftExpired(AIServiceError):
+    """save-program/ called after AI_DRAFT_TTL_HOURS."""
+
+    status_code = status.HTTP_410_GONE
+    default_code = "DRAFT_EXPIRED"
+    default_detail = _("This generated workout has expired. Please generate a new one.")
+
+
 class AIThrottled(Throttled):
     """
     Layer 1: DRF throttling (AIBurstThrottle / AISustainedThrottle).

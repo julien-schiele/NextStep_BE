@@ -22,8 +22,23 @@ Prerequisites in `apps.programs` (done): `Exercise.goals` / `levels` (SQL ground
 | Strict output schema; `build_workout_schema(keys)` narrows `exercise_id` to the request's keys | `schemas.py` |
 | The OpenAI call (only module importing the client) | `llm.py` |
 | `WorkoutGeneratorService`: key check → grounding → reserve → call → validation → settle; returns an unsaved private `Program` | `services.py` |
+| `AIProgramDraft` (generated workout kept server-side, 24h) and `create_draft` / `save_draft` | `models.py`, `services.py` |
+| API: `GET quota/`, `POST generate-program/` (throttled), `POST save-program/`, all `IsAuthenticated` | `views.py`, `serializers.py`, `urls.py` |
 
-Not yet: endpoints (`/api/ai/…`), `AIProgramDraft`, frontend page.
+Not yet: frontend page, purge of demo accounts' AI programs (open decision D1).
+
+## API (`/api/ai/`)
+
+| Endpoint | Success | Errors (`{"code", "detail"}`) |
+|---|---|---|
+| `GET quota/` | 200 `{tokens_used, tokens_limit, generations_used, generations_limit, can_generate, blocking_reason, resets_at}`; writes nothing | 401 |
+| `POST generate-program/` `{goal, level, sessions_per_cycle 1–4, cycles 1–4, notes ≤ 200}` | 200 `{draft_id, expires_at, program (same shape as GET /programs/{id}/), quota}` | 400 · 401 · 400 `PROMPT_TOO_LARGE` · 422 `NOT_ENOUGH_EXERCISES` / `AI_INVALID_OUTPUT` · 429 `THROTTLED` / `GLOBAL_DAILY_CAP_REACHED` / `USER_QUOTA_EXCEEDED` (+ `Retry-After`) · 502 `AI_OUTPUT_TRUNCATED` / `AI_PROVIDER_ERROR` · 503 `AI_DISABLED` |
+| `POST save-program/` `{draft_id, name?}` | 201 `{program_id}`: private `Program` (`owner`, `source=ai`), texts in the generation language + `en` | 400 · 401 · 404 (unknown or another user's draft) · 409 `DRAFT_ALREADY_SAVED` + `program_id` · 410 `DRAFT_EXPIRED` |
+
+- Unauthenticated requests get **401** (JWT authentication answers 401, not 403), before throttles,
+  so they consume nothing. CORS preflights are answered by `corsheaders` without auth.
+- `blocking_reason` precedence: `AI_DISABLED` > `GLOBAL_DAILY_CAP_REACHED` > `USER_QUOTA_EXCEEDED`;
+  global figures are never exposed. Computed by `TokenBudgetGuard.quota_status()` (same rules as `reserve()`).
 
 ## Generation (`WorkoutGeneratorService`)
 
@@ -56,6 +71,7 @@ All settings come from env (`core/settings.py`, examples in `.env.example` at th
 | `AI_MODEL_NAME` | `gpt-5.4-mini` | Model id, also selects the tiktoken encoding (fallback `o200k_base`) |
 | `AI_REASONING_EFFORT` | `low` | Reasoning tokens count in the output cap; empty → parameter not sent |
 | `AI_REQUEST_TIMEOUT_S` | `30` | OpenAI client timeout (1 retry), under gunicorn's 120 s |
+| `AI_DRAFT_TTL_HOURS` | `24` | After this delay a generated workout can no longer be saved (410) |
 | `AI_MAX_CATALOG_EXERCISES` / `AI_MIN_CATALOG_EXERCISES` | `25` / `4` | Grounding: exercises offered; fewer than the minimum → 422 `NOT_ENOUGH_EXERCISES` |
 | `AI_GLOBAL_DAILY_TOKEN_LIMIT` | `50000` | Layer 2, whole app, rolling 24h |
 | `AI_USER_DAILY_TOKEN_LIMIT` | `5000` | Layer 3, per user, rolling 24h |

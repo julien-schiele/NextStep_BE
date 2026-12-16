@@ -46,3 +46,44 @@ class AIUsageLog(AbstractBaseUUID, AbstractTimeStamped, models.Model):
 
     def __str__(self):
         return f"AIUsageLog {self.id} ({self.status}, {self.total_tokens} tokens)"
+
+
+class AIProgramDraft(AbstractBaseUUID, AbstractTimeStamped, models.Model):
+    """
+    A generated workout kept server-side until the user saves it (spec section 3).
+
+    save-program/ only takes the draft id, so the client can never inject workout
+    content, and saving is idempotent (saved_program is set once).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="ai_program_drafts",
+    )
+    usage_log = models.OneToOneField(
+        AIUsageLog,
+        on_delete=models.PROTECT,
+        related_name="draft",
+    )
+    # Language the texts were generated in (Accept-Language of generate-program/).
+    language = models.CharField(max_length=8)
+    # goal, level, sessions_per_cycle, cycles, notes
+    request_params = models.JSONField()
+    # name, description, focus, level, focus_axes, realistic_if, not_realistic_if,
+    # content (validated Program.content blueprint)
+    payload = models.JSONField()
+    expires_at = models.DateTimeField(db_index=True)
+    saved_program = models.ForeignKey(
+        "programs.Program",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ai_drafts",
+    )
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "created_at"])]
+
+    def __str__(self):
+        return f"AIProgramDraft {self.id} ({self.user_id})"

@@ -1,14 +1,14 @@
 @startuml
 ' OpenAI prepaid credit spent — docs/v2-ai-coach-spec.md, section 4.4.
 ' Implemented: llm_errors.is_insufficient_quota, TokenBudgetGuard.record_credit_exhausted /
-' ensure_enabled / credit_exhausted_until, admin email. <<planned>>: call site in the view.
+' ensure_enabled / credit_exhausted_until, admin email. call site: WorkoutGeneratorService, called by the view.
 title AI Coach — OpenAI credit exhausted (insufficient_quota)
 autonumber
 skinparam responseMessageBelowArrow true
 
 actor "User A" as A
 actor "User B" as B
-participant "GenerateProgramView\n<<planned>>" as View
+participant "GenerateProgramView\n+ WorkoutGeneratorService" as View
 participant "TokenBudgetGuard" as Guard
 database "PostgreSQL" as DB
 participant "OpenAI" as OpenAI

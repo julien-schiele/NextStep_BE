@@ -2,7 +2,7 @@
 ' POST /api/ai/generate-program/ — docs/v2-ai-coach-spec.md, sections 4–6
 ' Implemented: throttles, TokenBudgetGuard, AIUsageLog, llm_errors, exceptions,
 ' WorkoutGeneratorService (prompt.py, schemas.py, llm.py, services.py).
-' <<planned>>: view, draft, response serializer.
+' Views, AIProgramDraft and serializers: views.py, models.py, serializers.py.
 title AI Coach — generate a workout (POST /api/ai/generate-program/)
 autonumber
 skinparam sequenceMessageAlign left
@@ -11,7 +11,7 @@ skinparam responseMessageBelowArrow true
 actor User
 participant "AI Coach page\n(Next.js, protectedPage)" as FE
 box "Django" #FDEDEC
-  participant "GenerateProgramView\n<<planned>>" as View
+  participant "GenerateProgramView" as View
   participant "AIBurstThrottle\nAISustainedThrottle" as Throttle
   participant "WorkoutGeneratorService\n+ prompt.py" as Prompt
   participant "TokenBudgetGuard" as Guard
