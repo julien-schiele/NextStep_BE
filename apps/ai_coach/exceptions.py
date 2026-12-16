@@ -60,6 +60,42 @@ class AIDisabled(AIServiceError):
     default_detail = _("The AI coach is temporarily unavailable. Please try again later.")
 
 
+class NotEnoughExercises(AIServiceError):
+    """SQL grounding found fewer than AI_MIN_CATALOG_EXERCISES exercises (no provider call)."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    default_code = "NOT_ENOUGH_EXERCISES"
+    default_detail = _(
+        "Not enough exercises match this goal and level to build a workout."
+    )
+
+
+class AIInvalidOutput(AIServiceError):
+    """The model's output failed validation (unknown exercise, bounds, program rules)."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    default_code = "AI_INVALID_OUTPUT"
+    default_detail = _("The AI coach produced an invalid workout. Please try again.")
+
+
+class AIOutputTruncated(AIServiceError):
+    """The model stopped at AI_MAX_OUTPUT_TOKENS before finishing the workout."""
+
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_code = "AI_OUTPUT_TRUNCATED"
+    default_detail = _(
+        "The generated workout was too long and got cut off. Try fewer sessions or cycles."
+    )
+
+
+class AIProviderError(AIServiceError):
+    """Network error, timeout, 5xx or rate limit on the OpenAI side."""
+
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_code = "AI_PROVIDER_ERROR"
+    default_detail = _("The AI service did not answer. Please try again in a moment.")
+
+
 class AIThrottled(Throttled):
     """
     Layer 1: DRF throttling (AIBurstThrottle / AISustainedThrottle).

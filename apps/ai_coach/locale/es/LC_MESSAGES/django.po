@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AI_COACH 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 00:07+0000\n"
+"POT-Creation-Date: 2026-12-16 03:16+0000\n"
 "PO-Revision-Date: 2026-12-15 22:30+0000\n"
 "Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -57,13 +57,33 @@ msgstr "Has alcanzado tu cuota de generaciones de IA de las últimas 24 horas."
 msgid "The AI coach is temporarily unavailable. Please try again later."
 msgstr "El coach de IA no está disponible temporalmente. Inténtalo más tarde."
 
-#: apps/ai_coach/exceptions.py:76
+#: apps/ai_coach/exceptions.py:69
+msgid "Not enough exercises match this goal and level to build a workout."
+msgstr "No hay suficientes ejercicios para este objetivo y nivel para crear un entrenamiento."
+
+#: apps/ai_coach/exceptions.py:78
+msgid "The AI coach produced an invalid workout. Please try again."
+msgstr "El coach IA generó un entrenamiento no válido. Inténtalo de nuevo."
+
+#: apps/ai_coach/exceptions.py:87
+msgid ""
+"The generated workout was too long and got cut off. Try fewer sessions or "
+"cycles."
+msgstr "El entrenamiento generado era demasiado largo y se cortó. Prueba con menos sesiones o ciclos."
+
+#: apps/ai_coach/exceptions.py:96
+msgid "The AI service did not answer. Please try again in a moment."
+msgstr "El servicio de IA no respondió. Inténtalo de nuevo en un momento."
+
+#: apps/ai_coach/exceptions.py:112
 msgid "Too many AI requests. Please try again later."
 msgstr "Demasiadas solicitudes de IA. Inténtalo de nuevo más tarde."
 
-#: apps/ai_coach/exceptions.py:80
+#: apps/ai_coach/exceptions.py:116
 #, python-format
 msgid "Too many AI requests. Please try again in %(wait)d second."
 msgid_plural "Too many AI requests. Please try again in %(wait)d seconds."
-msgstr[0] "Demasiadas solicitudes de IA. Inténtalo de nuevo en %(wait)d segundo."
-msgstr[1] "Demasiadas solicitudes de IA. Inténtalo de nuevo en %(wait)d segundos."
+msgstr[0] ""
+"Demasiadas solicitudes de IA. Inténtalo de nuevo en %(wait)d segundo."
+msgstr[1] ""
+"Demasiadas solicitudes de IA. Inténtalo de nuevo en %(wait)d segundos."

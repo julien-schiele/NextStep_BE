@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AI_COACH 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 00:07+0000\n"
+"POT-Creation-Date: 2026-12-16 03:16+0000\n"
 "PO-Revision-Date: 2026-12-15 22:30+0000\n"
 "Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
 "Language-Team: French <fr@li.org>\n"
@@ -58,11 +58,29 @@ msgstr ""
 msgid "The AI coach is temporarily unavailable. Please try again later."
 msgstr "Le coach IA est temporairement indisponible. Réessayez plus tard."
 
-#: apps/ai_coach/exceptions.py:76
+#: apps/ai_coach/exceptions.py:69
+msgid "Not enough exercises match this goal and level to build a workout."
+msgstr "Pas assez d'exercices ne correspondent à cet objectif et ce niveau pour construire un entraînement."
+
+#: apps/ai_coach/exceptions.py:78
+msgid "The AI coach produced an invalid workout. Please try again."
+msgstr "Le coach IA a produit un entraînement invalide. Veuillez réessayer."
+
+#: apps/ai_coach/exceptions.py:87
+msgid ""
+"The generated workout was too long and got cut off. Try fewer sessions or "
+"cycles."
+msgstr "L'entraînement généré était trop long et a été coupé. Essayez avec moins de séances ou de cycles."
+
+#: apps/ai_coach/exceptions.py:96
+msgid "The AI service did not answer. Please try again in a moment."
+msgstr "Le service IA n'a pas répondu. Réessayez dans un instant."
+
+#: apps/ai_coach/exceptions.py:112
 msgid "Too many AI requests. Please try again later."
 msgstr "Trop de requêtes IA. Réessayez plus tard."
 
-#: apps/ai_coach/exceptions.py:80
+#: apps/ai_coach/exceptions.py:116
 #, python-format
 msgid "Too many AI requests. Please try again in %(wait)d second."
 msgid_plural "Too many AI requests. Please try again in %(wait)d seconds."

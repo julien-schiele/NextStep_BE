@@ -18,7 +18,7 @@ actor Admin
 == First refusal ==
 A -> View : POST generate-program
 View -> Guard : reserve() → pending log
-View -> OpenAI : responses.parse(...)
+View -> OpenAI : responses.create(...)
 OpenAI --> View : 429 {code: "insufficient_quota"}
 View -> View : llm_errors.is_insufficient_quota(exc) = true\n(rate_limit_exceeded stays a 502)
 View -> Guard : record_credit_exhausted(log)
@@ -42,7 +42,7 @@ note over View, DB : GET /api/ai/quota/ → can_generate=false,\nblocking_reason
 == After the cooldown: self-healing probe ==
 B -> View : POST generate-program
 View -> Guard : reserve() → pending log
-View -> OpenAI : responses.parse(...)
+View -> OpenAI : responses.create(...)
 alt credit topped up
   OpenAI --> View : output + usage
   View --> B : 200 (normal flow)

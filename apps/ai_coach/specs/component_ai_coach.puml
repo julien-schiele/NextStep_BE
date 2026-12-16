@@ -13,9 +13,9 @@ package "apps.ai_coach" {
   [views <<planned>>\nquota / generate-program / save-program] as Views
   [throttles.py\nAIBurst 5/min, AISustained 10/h] as Throttles
   [token_budget.py\nTokenBudgetGuard (L2, L3, L4)] as Guard
-  [llm client <<planned>>\nresponses.parse, Structured Outputs] as LLM
+  [llm.py\nresponses.create, strict Structured Outputs] as LLM
   [llm_errors.py\nis_insufficient_quota] as LLMErr
-  [prompt builder <<planned>>\nSQL grounding, catalog keys] as Prompt
+  [services.py WorkoutGeneratorService\nprompt.py, schemas.py\nSQL grounding, catalog keys, validation] as Prompt
   [exceptions.py\nTHROTTLED, PROMPT_TOO_LARGE, ...] as Exc
   [models.py\nAIUsageLog, AIProgramDraft <<planned>>] as Models
 }

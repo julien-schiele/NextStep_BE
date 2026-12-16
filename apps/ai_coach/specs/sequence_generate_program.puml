@@ -1,7 +1,8 @@
 @startuml
 ' POST /api/ai/generate-program/ — docs/v2-ai-coach-spec.md, sections 4–6
-' Implemented: throttles, TokenBudgetGuard, AIUsageLog, llm_errors, exceptions.
-' <<planned>>: view, prompt builder, llm client, draft, response serializer.
+' Implemented: throttles, TokenBudgetGuard, AIUsageLog, llm_errors, exceptions,
+' WorkoutGeneratorService (prompt.py, schemas.py, llm.py, services.py).
+' <<planned>>: view, draft, response serializer.
 title AI Coach — generate a workout (POST /api/ai/generate-program/)
 autonumber
 skinparam sequenceMessageAlign left
@@ -12,9 +13,9 @@ participant "AI Coach page\n(Next.js, protectedPage)" as FE
 box "Django" #FDEDEC
   participant "GenerateProgramView\n<<planned>>" as View
   participant "AIBurstThrottle\nAISustainedThrottle" as Throttle
-  participant "Prompt builder\n<<planned>>" as Prompt
+  participant "WorkoutGeneratorService\n+ prompt.py" as Prompt
   participant "TokenBudgetGuard" as Guard
-  participant "LLM client\n<<planned>>" as LLM
+  participant "llm.py" as LLM
 end box
 database "PostgreSQL" as DB
 participant "OpenAI\n(Responses API)" as OpenAI
@@ -80,7 +81,7 @@ Guard --> View : log (pending)
 
 == Model call (lock released) ==
 View -> LLM : generate(prompts, dynamic AIWorkout schema)
-LLM -> OpenAI : responses.parse(model=AI_MODEL_NAME,\ntext_format=AIWorkout, max_output_tokens=1200, store=False)
+LLM -> OpenAI : responses.create(model=AI_MODEL_NAME,\ntext.format=strict AIWorkout schema, max_output_tokens=1200, store=False)
 alt insufficient_quota (prepaid credit spent)
   OpenAI --> LLM : 429 code=insufficient_quota
   View -> Guard : record_credit_exhausted(log)
@@ -95,7 +96,8 @@ else stopped at max_output_tokens
   View -> Guard : settle(log, truncated, real usage)
   View --> FE : 502 AI_OUTPUT_TRUNCATED
 else parsed output
-  OpenAI --> LLM : output_parsed + usage
+  OpenAI --> LLM : output text + usage
+  LLM -> LLM : AIWorkout.model_validate_json\n(failure → invalid_output, PARSE_ERROR, real tokens)
   LLM --> View : AIWorkout, usage
 end
 

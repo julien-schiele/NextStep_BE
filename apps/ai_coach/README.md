@@ -17,9 +17,34 @@ Prerequisites in `apps.programs` (done): `Exercise.goals` / `levels` (SQL ground
 | Credit exhausted: switch-off for everyone during the cooldown, settlement as `INSUFFICIENT_QUOTA`, one email to `ADMIN_EMAIL` per cooldown | `token_budget.py` (`ensure_enabled`, `record_credit_exhausted`) |
 | Detection of OpenAI's `insufficient_quota` (vs an ordinary rate limit) | `llm_errors.py` |
 | Layer 1: DRF throttling, 5/min and 10/hour per user, for generate-program only (`AIGenerationThrottleMixin`); history in the shared `DatabaseCache` | `throttles.py` |
-| API errors (`THROTTLED`, `PROMPT_TOO_LARGE`, `GLOBAL_DAILY_CAP_REACHED`, `USER_QUOTA_EXCEEDED`, `AI_DISABLED`), with `Retry-After` set by DRF from `wait` | `exceptions.py` |
+| API errors (`THROTTLED`, `PROMPT_TOO_LARGE`, `GLOBAL_DAILY_CAP_REACHED`, `USER_QUOTA_EXCEEDED`, `AI_DISABLED`, `NOT_ENOUGH_EXERCISES`, `AI_INVALID_OUTPUT`, `AI_OUTPUT_TRUNCATED`, `AI_PROVIDER_ERROR`), with `Retry-After` set by DRF from `wait` | `exceptions.py` |
+| SQL grounding (exercises matching goal + level, keyed `E01`…), system and user prompts | `prompt.py` |
+| Strict output schema; `build_workout_schema(keys)` narrows `exercise_id` to the request's keys | `schemas.py` |
+| The OpenAI call (only module importing the client) | `llm.py` |
+| `WorkoutGeneratorService`: key check → grounding → reserve → call → validation → settle; returns an unsaved private `Program` | `services.py` |
 
-Not yet: the OpenAI call, endpoints (`/api/ai/…`), frontend page.
+Not yet: endpoints (`/api/ai/…`), `AIProgramDraft`, frontend page.
+
+## Generation (`WorkoutGeneratorService`)
+
+- **No hallucinated exercise.** The model only sees catalog keys, and the strict schema makes
+  `exercise_id` an enum of them. After the call, every key is checked against the request's
+  catalog, then every `Exercise.id` is re-read from the DB (an exercise deleted meanwhile is
+  caught). Slug, `practice_zone` and resolution come from the DB, never from the model.
+- **Server-side bounds**: session count, 1–3 sequences × 1–3 exercises, values per resolution
+  (reps 1–50, seconds 5–300) *including the last cycle after progression*, ≤ 6 progressions
+  (increment 0–10, only on used exercises), 1–3 focus axes, text lengths. Then the existing
+  `ProgramDataValidator` (climbing grouping, slugs, `duration_days`) on the unsaved program.
+  Any failure → `invalid_output` with a precise `error_code` (`UNKNOWN_EXERCISE_ID`,
+  `EXERCISE_NOT_FOUND`, `OUT_OF_BOUNDS`, `CONTENT_INVALID`, `PARSE_ERROR`, `REFUSAL`), real
+  tokens kept, 422.
+- **Why `responses.create` and not `responses.parse`**: `parse()` validates the JSON inside the
+  SDK, so a truncated or malformed answer raises before `usage` can be read, and billed tokens
+  would go unrecorded. `llm.py` sends the same strict schema (`type_to_text_format_param`, the
+  helper `parse()` uses) and parses afterwards.
+- Every exit settles the reservation: no `pending` row survives a request, even on an
+  unexpected exception (settled as `provider_error`, `UNEXPECTED_<Class>`).
+- Equipment: not a filter. The catalog is bodyweight only (spec P1).
 
 ## Configuration
 
@@ -27,7 +52,11 @@ All settings come from env (`core/settings.py`, examples in `.env.example` at th
 
 | Variable | Default | Role |
 |---|---|---|
+| `OPENAI_API_KEY` | empty | Empty → AI Coach disabled (503 `AI_DISABLED`). Secret: only in the real `.env` files |
 | `AI_MODEL_NAME` | `gpt-5.4-mini` | Model id, also selects the tiktoken encoding (fallback `o200k_base`) |
+| `AI_REASONING_EFFORT` | `low` | Reasoning tokens count in the output cap; empty → parameter not sent |
+| `AI_REQUEST_TIMEOUT_S` | `30` | OpenAI client timeout (1 retry), under gunicorn's 120 s |
+| `AI_MAX_CATALOG_EXERCISES` / `AI_MIN_CATALOG_EXERCISES` | `25` / `4` | Grounding: exercises offered; fewer than the minimum → 422 `NOT_ENOUGH_EXERCISES` |
 | `AI_GLOBAL_DAILY_TOKEN_LIMIT` | `50000` | Layer 2, whole app, rolling 24h |
 | `AI_USER_DAILY_TOKEN_LIMIT` | `5000` | Layer 3, per user, rolling 24h |
 | `AI_USER_DAILY_MAX_GENERATIONS` | `3` | Layer 3, per user, rolling 24h |

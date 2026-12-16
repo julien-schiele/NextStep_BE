@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AI_COACH 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 00:07+0000\n"
+"POT-Creation-Date: 2026-12-16 03:16+0000\n"
 "PO-Revision-Date: 2026-12-15 22:30+0000\n"
 "Last-Translator: Julien Schiélé <julien.schiele@gmail.com>\n"
 "Language-Team: English <en@li.org>\n"
@@ -57,11 +57,29 @@ msgstr "You have reached your AI generation quota for the last 24 hours."
 msgid "The AI coach is temporarily unavailable. Please try again later."
 msgstr "The AI coach is temporarily unavailable. Please try again later."
 
-#: apps/ai_coach/exceptions.py:76
+#: apps/ai_coach/exceptions.py:69
+msgid "Not enough exercises match this goal and level to build a workout."
+msgstr "Not enough exercises match this goal and level to build a workout."
+
+#: apps/ai_coach/exceptions.py:78
+msgid "The AI coach produced an invalid workout. Please try again."
+msgstr "The AI coach produced an invalid workout. Please try again."
+
+#: apps/ai_coach/exceptions.py:87
+msgid ""
+"The generated workout was too long and got cut off. Try fewer sessions or "
+"cycles."
+msgstr "The generated workout was too long and got cut off. Try fewer sessions or cycles."
+
+#: apps/ai_coach/exceptions.py:96
+msgid "The AI service did not answer. Please try again in a moment."
+msgstr "The AI service did not answer. Please try again in a moment."
+
+#: apps/ai_coach/exceptions.py:112
 msgid "Too many AI requests. Please try again later."
 msgstr "Too many AI requests. Please try again later."
 
-#: apps/ai_coach/exceptions.py:80
+#: apps/ai_coach/exceptions.py:116
 #, python-format
 msgid "Too many AI requests. Please try again in %(wait)d second."
 msgid_plural "Too many AI requests. Please try again in %(wait)d seconds."

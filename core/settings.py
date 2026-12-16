@@ -294,7 +294,16 @@ def _env_decimal(name):
     return Decimal(value) if value else None
 
 
+# Empty key → the AI Coach is disabled (503 AI_DISABLED); never commit a real key.
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 AI_MODEL_NAME = os.getenv("AI_MODEL_NAME", "gpt-5.4-mini")
+# Reasoning tokens count in AI_MAX_OUTPUT_TOKENS: keep the effort low. Empty → parameter
+# not sent (for a model without reasoning).
+AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "low").strip()
+AI_REQUEST_TIMEOUT_S = int(os.getenv("AI_REQUEST_TIMEOUT_S", "30"))  # under gunicorn --timeout 120
+# SQL grounding (spec 4.1): exercises sent to the model, and the minimum to try at all.
+AI_MAX_CATALOG_EXERCISES = int(os.getenv("AI_MAX_CATALOG_EXERCISES", "25"))
+AI_MIN_CATALOG_EXERCISES = int(os.getenv("AI_MIN_CATALOG_EXERCISES", "4"))
 AI_GLOBAL_DAILY_TOKEN_LIMIT = int(os.getenv("AI_GLOBAL_DAILY_TOKEN_LIMIT", "50000"))
 AI_USER_DAILY_TOKEN_LIMIT = int(os.getenv("AI_USER_DAILY_TOKEN_LIMIT", "5000"))
 AI_USER_DAILY_MAX_GENERATIONS = int(os.getenv("AI_USER_DAILY_MAX_GENERATIONS", "3"))
