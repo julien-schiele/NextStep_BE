@@ -46,6 +46,7 @@ from apps.ai_coach.exceptions import (
     UserQuotaExceeded,
 )
 from apps.ai_coach.models import AIUsageLog
+from apps.users.permissions import DEMO_EMAILS, is_demo_user
 
 logger = logging.getLogger(__name__)
 
@@ -129,9 +130,18 @@ class TokenBudgetGuard:
         self.model_name = settings.AI_MODEL_NAME
         self.max_prompt_tokens = settings.AI_MAX_PROMPT_TOKENS
         self.max_output_tokens = settings.AI_MAX_OUTPUT_TOKENS
-        self.global_token_limit = settings.AI_GLOBAL_DAILY_TOKEN_LIMIT
-        self.user_token_limit = settings.AI_USER_DAILY_TOKEN_LIMIT
-        self.user_max_generations = settings.AI_USER_DAILY_MAX_GENERATIONS
+        # Two separate global pools (decision D1): demo accounts, shared by every visitor,
+        # have their own per-account limits and their own global budget, and their usage
+        # never counts against the real users' pool.
+        self.is_demo = is_demo_user(user)
+        if self.is_demo:
+            self.global_token_limit = settings.AI_DEMO_GLOBAL_DAILY_TOKEN_LIMIT
+            self.user_token_limit = settings.AI_DEMO_USER_DAILY_TOKEN_LIMIT
+            self.user_max_generations = settings.AI_DEMO_USER_DAILY_MAX_GENERATIONS
+        else:
+            self.global_token_limit = settings.AI_GLOBAL_DAILY_TOKEN_LIMIT
+            self.user_token_limit = settings.AI_USER_DAILY_TOKEN_LIMIT
+            self.user_max_generations = settings.AI_USER_DAILY_MAX_GENERATIONS
         self.credit_cooldown = timedelta(minutes=settings.AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES)
 
     # ----------------- LAYER 4: PROMPT SIZE -----------------
@@ -174,7 +184,7 @@ class TokenBudgetGuard:
             now = timezone.now()
             self._expire_stale_pending(now)
 
-            global_usage = self._usage(now)
+            global_usage = self._pool_usage(now)
             if global_usage.tokens_used + reservation > self.global_token_limit:
                 error = GlobalDailyCapReached(
                     retry_after=self._retry_after(global_usage, now)
@@ -344,7 +354,7 @@ class TokenBudgetGuard:
         usage = self._usage(now, user=self.user)
         if not settings.OPENAI_API_KEY or self.credit_exhausted_until():
             reason = AIBlockingReason.AI_DISABLED
-        elif self._usage(now).tokens_used + self.max_output_tokens > self.global_token_limit:
+        elif self._pool_usage(now).tokens_used + self.max_output_tokens > self.global_token_limit:
             reason = AIBlockingReason.GLOBAL_DAILY_CAP_REACHED
         elif (
             usage.tokens_used >= self.user_token_limit
@@ -364,10 +374,18 @@ class TokenBudgetGuard:
         """Current user's rolling-24h usage (for GET /api/ai/quota/)."""
         return self._usage(timezone.now(), user=self.user)
 
-    def _usage(self, now: datetime, user=None) -> UsageSnapshot:
+    def _pool_usage(self, now: datetime) -> UsageSnapshot:
+        """Layer 2 usage of the pool this user belongs to (demo or real users)."""
+        demo = Q(user__email__in=DEMO_EMAILS)
+        # Rows of deleted accounts (user=NULL) stay in the real users' pool.
+        return self._usage(now, pool=demo if self.is_demo else ~demo)
+
+    def _usage(self, now: datetime, user=None, pool: Q | None = None) -> UsageSnapshot:
         qs = AIUsageLog.objects.filter(created_at__gte=now - WINDOW)
         if user is not None:
             qs = qs.filter(user=user)
+        if pool is not None:
+            qs = qs.filter(pool)
         counted = Q(status__in=COUNTED_GENERATION_STATUSES)
         agg = qs.aggregate(
             tokens=Sum("total_tokens"),

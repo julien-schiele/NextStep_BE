@@ -6,7 +6,7 @@ UserProgramFeedback data so visitors can log in and explore the app.
 
 Usage
 -----
-    # First run (or weekly cron reset):
+    # First run (or weekly cron reset); also deletes the demo users' AI programs:
     python manage.py seed_demo_data
 
     # Keep existing Programs/Exercises, only reset user tracking data:
@@ -32,6 +32,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from apps.programs.choices import ProgramSource
 from apps.programs.models import Program
 from apps.tracking.choices import Rating, Status, Usefunlness
 from apps.tracking.models import UserProgram, UserProgramFeedback, UserProgramSession
@@ -81,7 +82,8 @@ def _pick_program(index: int) -> Program | None:
     """
     qs = Program.objects.filter(is_public=True).order_by("created_at")
     if not qs.exists():
-        qs = Program.objects.order_by("created_at")
+        # Catalog only: never enroll a demo user in someone's private AI program.
+        qs = Program.objects.filter(source=ProgramSource.CATALOG).order_by("created_at")
     if not qs.exists():
         return None
     return qs[index % qs.count()]
@@ -187,6 +189,11 @@ class Command(BaseCommand):
                 for data in DEMO_USERS:
                     users.append(_get_or_create_demo_user(data))
                 self.stdout.write(f"✅ {len(users)} demo users ready.")
+                # Decision D1: visitors start from a clean account. AIUsageLog rows stay,
+                # they are the quota's source of truth.
+                deleted, _ = Program.objects.filter(owner__in=users, source=ProgramSource.AI).delete()
+                if deleted:
+                    self.stdout.write(f"🧹 Demo AI programs deleted ({deleted} rows).")
 
             for idx, user in enumerate(users):
                 program = _pick_program(idx)

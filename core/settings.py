@@ -308,6 +308,11 @@ AI_MIN_CATALOG_EXERCISES = int(os.getenv("AI_MIN_CATALOG_EXERCISES", "4"))
 AI_GLOBAL_DAILY_TOKEN_LIMIT = int(os.getenv("AI_GLOBAL_DAILY_TOKEN_LIMIT", "50000"))
 AI_USER_DAILY_TOKEN_LIMIT = int(os.getenv("AI_USER_DAILY_TOKEN_LIMIT", "5000"))
 AI_USER_DAILY_MAX_GENERATIONS = int(os.getenv("AI_USER_DAILY_MAX_GENERATIONS", "3"))
+# Demo accounts (demo1..3@nextstep.com, shared by every visitor; decision D1): their own
+# per-account limits and their own global pool, so demo usage never blocks real users.
+AI_DEMO_USER_DAILY_TOKEN_LIMIT = int(os.getenv("AI_DEMO_USER_DAILY_TOKEN_LIMIT", "100000"))
+AI_DEMO_USER_DAILY_MAX_GENERATIONS = int(os.getenv("AI_DEMO_USER_DAILY_MAX_GENERATIONS", "50"))
+AI_DEMO_GLOBAL_DAILY_TOKEN_LIMIT = int(os.getenv("AI_DEMO_GLOBAL_DAILY_TOKEN_LIMIT", "100000"))
 AI_MAX_PROMPT_TOKENS = int(os.getenv("AI_MAX_PROMPT_TOKENS", "1500"))
 AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "1200"))
 # After OpenAI reports insufficient_quota (prepaid credit spent), the AI Coach is off

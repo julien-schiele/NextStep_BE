@@ -25,7 +25,9 @@ Prerequisites in `apps.programs` (done): `Exercise.goals` / `levels` (SQL ground
 | `AIProgramDraft` (generated workout kept server-side, 24h) and `create_draft` / `save_draft` | `models.py`, `services.py` |
 | API: `GET quota/`, `POST generate-program/` (throttled), `POST save-program/`, all `IsAuthenticated` | `views.py`, `serializers.py`, `urls.py` |
 
-Not yet: frontend page, purge of demo accounts' AI programs (open decision D1).
+Not yet: frontend page.
+
+Demo accounts (decision D1): own limits and global pool (see Configuration); their AI programs are deleted by the full `seed_demo_data` run, not by `--tracking-only`.
 
 ## API (`/api/ai/`)
 
@@ -71,6 +73,8 @@ All settings come from env (`core/settings.py`, examples in `.env.example` at th
 | `AI_MODEL_NAME` | `gpt-5.4-mini` | Model id, also selects the tiktoken encoding (fallback `o200k_base`) |
 | `AI_REASONING_EFFORT` | `low` | Reasoning tokens count in the output cap; empty → parameter not sent |
 | `AI_REQUEST_TIMEOUT_S` | `30` | OpenAI client timeout (1 retry), under gunicorn's 120 s |
+| `AI_DEMO_USER_DAILY_MAX_GENERATIONS` / `AI_DEMO_USER_DAILY_TOKEN_LIMIT` | `50` / `100000` | Layer 3 for demo accounts (`demo1..3@nextstep.com`, shared by every visitor) |
+| `AI_DEMO_GLOBAL_DAILY_TOKEN_LIMIT` | `100000` | Layer 2 pool of the demo accounts. Real users' pool (`AI_GLOBAL_DAILY_TOKEN_LIMIT`) excludes them, so demo usage never blocks real users; rows of deleted accounts stay in the real pool |
 | `AI_DRAFT_TTL_HOURS` | `24` | After this delay a generated workout can no longer be saved (410) |
 | `AI_MAX_CATALOG_EXERCISES` / `AI_MIN_CATALOG_EXERCISES` | `25` / `4` | Grounding: exercises offered; fewer than the minimum → 422 `NOT_ENOUGH_EXERCISES` |
 | `AI_GLOBAL_DAILY_TOKEN_LIMIT` | `50000` | Layer 2, whole app, rolling 24h |
