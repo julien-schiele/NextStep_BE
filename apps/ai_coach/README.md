@@ -25,8 +25,6 @@ Prerequisites in `apps.programs` (done): `Exercise.goals` / `levels` (SQL ground
 | `AIProgramDraft` (generated workout kept server-side, 24h) and `create_draft` / `save_draft` | `models.py`, `services.py` |
 | API: `GET quota/`, `POST generate-program/` (throttled), `POST save-program/`, all `IsAuthenticated` | `views.py`, `serializers.py`, `urls.py` |
 
-Not yet: frontend page.
-
 Demo accounts (decision D1): own limits and global pool (see Configuration); their AI programs are deleted by the full `seed_demo_data` run, not by `--tracking-only`.
 
 ## API (`/api/ai/`)
