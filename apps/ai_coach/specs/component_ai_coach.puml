@@ -1,11 +1,11 @@
 @startuml
-' Components of the AI Coach — what exists and what is planned
+' Components of the AI Coach
 title AI Coach — components
 skinparam componentStyle rectangle
 
 package "Frontend (Next.js)" {
   [ai-coach page\nprotectedPage] as Page
-  [AiQuotaCard / AiGenerateForm /\nAiWorkoutPreview <<planned>>] as UI
+  [AiCoachClient: AiCoachForm,\nAiQuotaCard, AiProgramPreview] as UI
   [fetchFromServer / fetchFromClient] as Fetch
 }
 
