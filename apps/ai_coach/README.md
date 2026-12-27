@@ -1,7 +1,7 @@
 # ai_coach — AI Workout Generator (v2)
 
 Generates a workout (a `Program.content` blueprint) with OpenAI, grounded on existing exercises.
-Full design: [`docs/v2-ai-coach-spec.md`](../../../docs/v2-ai-coach-spec.md) in the parent repo.
+Full design: [`docs/v2-ai-coach-spec.md`](https://github.com/julien-schiele/NextStep/blob/main/docs/v2-ai-coach-spec.md) in the main repo.
 Diagrams (PlantUML, UTF-8): [`specs/`](specs/): sequences for generate / save / quota / credit exhausted,
 `TokenBudgetGuard` activity, `AIUsageLog` states, data model, components.
 
