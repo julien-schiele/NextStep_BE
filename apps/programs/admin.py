@@ -13,7 +13,7 @@ class ExerciseAdmin(TranslatableAdmin):
     search_fields = ("translations__name",)
 
     fieldsets = (
-        (None, {"fields": ("slug", "resolution")}),
+        (None, {"fields": ("slug", "resolution", "goals", "levels")}),
         (
             "Media",
             {
@@ -33,8 +33,8 @@ class ExerciseAdmin(TranslatableAdmin):
 
 @admin.register(Program)
 class ProgramAdmin(TranslatableAdmin):
-    list_display = ("name", "focus", "level", "duration_days", "is_public")
-    list_filter = ("focus", "level", "is_public")
+    list_display = ("name", "focus", "level", "duration_days", "is_public", "source")
+    list_filter = ("focus", "level", "is_public", "source")
     search_fields = ("translations__name",)
 
     fieldsets = (

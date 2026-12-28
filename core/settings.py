@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from datetime import timedelta
+from decimal import Decimal
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -51,6 +52,7 @@ INSTALLED_APPS = [
     "apps.programs.apps.ProgramsConfig",  # ot laod app AND signals
     "apps.tracking",
     "apps.utils",
+    "apps.ai_coach",
 ]
 
 MIDDLEWARE = [
@@ -78,6 +80,22 @@ REST_FRAMEWORK = {
         "django_filters.rest_framework.DjangoFilterBackend",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # AI Coach, Layer 1 (apps/ai_coach/throttles.py): per authenticated user.
+    "DEFAULT_THROTTLE_RATES": {
+        "ai_burst": "5/min",
+        "ai_sustained": "10/hour",
+    },
+}
+
+# Shared by every gunicorn worker (throttle history must not be per-process).
+# The table is created by `createcachetable` in entrypoint.sh (and by the test runner).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        # Default 300 would cull throttle histories once there are ~150 active users.
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
 }
 
 ROOT_URLCONF = "core.urls"
@@ -205,8 +223,10 @@ SPECTACULAR_SETTINGS = {
         "ResolutionEnum": "apps.programs.choices.Resolution",
         "PracticeZoneEnum": "apps.programs.choices.PracticeZone",
         "FocusEnum": "apps.programs.choices.Focus",
+        "AIBlockingReasonEnum": "apps.ai_coach.choices.AIBlockingReason",
         "LevelEnum": "apps.programs.choices.Level",
         "FocusAxisEnum": "apps.programs.choices.FocusAxis",
+        "ProgramSourceEnum": "apps.programs.choices.ProgramSource",
         "StatusEnum": "apps.tracking.choices.Status",
         "RatingEnum": "apps.tracking.choices.Rating",
         "UsefulnessEnum": "apps.tracking.choices.Usefunlness",
@@ -266,5 +286,48 @@ LOGGING = {
             "level": "ERROR",
             "propagate": False,
         },
+        # AI Coach: provider errors and timeouts are WARNING (error kind only, never
+        # prompts or completions); the root level would hide them in production.
+        "apps.ai_coach": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
     },
 }
+
+# ── AI Coach (docs/v2-ai-coach-spec.md, sections 5 and 8) ──────────────────────
+def _env_decimal(name):
+    value = os.getenv(name, "").strip()
+    return Decimal(value) if value else None
+
+
+# Empty key → the AI Coach is disabled (503 AI_DISABLED); never commit a real key.
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+AI_MODEL_NAME = os.getenv("AI_MODEL_NAME", "gpt-5.4-mini")
+# Reasoning tokens count in AI_MAX_OUTPUT_TOKENS: keep the effort low. Empty → parameter
+# not sent (for a model without reasoning).
+AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "low").strip()
+AI_REQUEST_TIMEOUT_S = int(os.getenv("AI_REQUEST_TIMEOUT_S", "30"))  # under gunicorn --timeout 120
+# SQL grounding (spec 4.1): exercises sent to the model, and the minimum to try at all.
+AI_MAX_CATALOG_EXERCISES = int(os.getenv("AI_MAX_CATALOG_EXERCISES", "25"))
+AI_MIN_CATALOG_EXERCISES = int(os.getenv("AI_MIN_CATALOG_EXERCISES", "4"))
+AI_GLOBAL_DAILY_TOKEN_LIMIT = int(os.getenv("AI_GLOBAL_DAILY_TOKEN_LIMIT", "50000"))
+AI_USER_DAILY_TOKEN_LIMIT = int(os.getenv("AI_USER_DAILY_TOKEN_LIMIT", "5000"))
+AI_USER_DAILY_MAX_GENERATIONS = int(os.getenv("AI_USER_DAILY_MAX_GENERATIONS", "3"))
+# Demo accounts (demo1..3@nextstep.com, shared by every visitor; decision D1): their own
+# per-account limits and their own global pool, so demo usage never blocks real users.
+AI_DEMO_USER_DAILY_TOKEN_LIMIT = int(os.getenv("AI_DEMO_USER_DAILY_TOKEN_LIMIT", "100000"))
+AI_DEMO_USER_DAILY_MAX_GENERATIONS = int(os.getenv("AI_DEMO_USER_DAILY_MAX_GENERATIONS", "50"))
+AI_DEMO_GLOBAL_DAILY_TOKEN_LIMIT = int(os.getenv("AI_DEMO_GLOBAL_DAILY_TOKEN_LIMIT", "100000"))
+AI_MAX_PROMPT_TOKENS = int(os.getenv("AI_MAX_PROMPT_TOKENS", "1500"))
+AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "1200"))
+# After OpenAI reports insufficient_quota (prepaid credit spent), the AI Coach is off
+# for everyone this long, then the next request probes OpenAI again (spec 4.4).
+# Generated workouts not saved within this delay can no longer be saved (410).
+AI_DRAFT_TTL_HOURS = int(os.getenv("AI_DRAFT_TTL_HOURS", "24"))
+AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES = int(os.getenv("AI_CREDIT_EXHAUSTED_COOLDOWN_MINUTES", "30"))
+# Optional, USD per 1M tokens (OpenAI pricing page). Only used for
+# AIUsageLog.estimated_cost_usd; unset → cost recorded as 0. See apps/ai_coach/README.md.
+AI_PRICE_INPUT_PER_1M_USD = _env_decimal("AI_PRICE_INPUT_PER_1M_USD")
+AI_PRICE_OUTPUT_PER_1M_USD = _env_decimal("AI_PRICE_OUTPUT_PER_1M_USD")

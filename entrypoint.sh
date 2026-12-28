@@ -12,6 +12,10 @@ echo "Database ready!"
 echo "Running migrations..."
 python manage.py migrate
 
+# Shared cache table (DRF throttling of the AI Coach); idempotent
+echo "Creating cache table..."
+python manage.py createcachetable
+
 # Upsert exercises and programs on every deploy (idempotent)
 echo "Upserting exercises and programs..."
 python manage.py upsert_exercises apps/programs/fixtures/exercises.json

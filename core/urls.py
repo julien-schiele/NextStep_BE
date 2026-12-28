@@ -32,6 +32,7 @@ urlpatterns = [
     path("api/", include("apps.programs.urls")),
     path("api/", include("apps.tracking.urls")),
     path("api/", include("apps.utils.urls")),
+    path("api/ai/", include("apps.ai_coach.urls")),
 ]
 
 urlpatterns += [

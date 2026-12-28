@@ -50,6 +50,8 @@ entity Exercise #5DADE2 {
   slug : varchar <<unique>>
   practice_zone: enum("everywhere", "climbing_gym")
   resolution: enum("repetition","duration")
+  goals : varchar[] <<GIN>> (Focus)
+  levels : varchar[] <<GIN>> (Level)
   image : ImageField
   gif : FileField
   video : URLField
@@ -68,6 +70,8 @@ entity Program #3498DB {
   content : jsonb
   focus_axes : jsonb
   cycle_rhythm : jsonb
+  owner : FK -> User <<nullable>> (null = catalog)
+  source : enum("catalog","ai")
 }
 
 ' Tracking App
@@ -105,6 +109,22 @@ entity UserProgramFeedback #58D68D {
   comment : text
 }
 
+' AI Coach App (docs/v2-ai-coach-spec.md, details in apps/ai_coach/specs/)
+entity AIUsageLog #F5B7B1 {
+  +id : UUID
+  created_at : timestamptz <<UTC>>
+  updated_at : timestamptz <<UTC>>
+
+  user : FK -> User <<nullable, SET_NULL>>
+  model_name : varchar
+  prompt_tokens : int
+  completion_tokens : int
+  total_tokens : int
+  estimated_cost_usd : numeric(10,6)
+  status : enum("pending","success","invalid_output","truncated","provider_error","rejected")
+  error_code : varchar
+}
+
 ' Translation Tables (secondary)
 entity ExerciseTranslation #F2F4F4 {
   exercise_id : UUID
@@ -130,6 +150,14 @@ skinparam classArrowColor #7D6608
 skinparam classArrowFontColor #7D6608
 skinparam classArrowThickness 2
 User ||--o{ UserProgram
+
+' Auth → Program (AI-generated programs are private to their owner)
+User |o--o{ Program : owned_programs
+
+' Auth → AI Coach
+skinparam classArrowColor #C0392B
+skinparam classArrowFontColor #C0392B
+User |o--o{ AIUsageLog
 
 ' Program → Tracking
 skinparam classArrowColor #1F618D
@@ -164,6 +192,7 @@ Program --|> AbstractBaseUUID : UUID
 UserProgram --|> AbstractBaseUUID : UUID
 UserProgramSession --|> AbstractBaseUUID : UUID
 UserProgramFeedback --|> AbstractBaseUUID : UUID
+AIUsageLog --|> AbstractBaseUUID : UUID
 
 skinparam classArrowColor #EBF5FB
 skinparam classArrowFontColor #2874A6
@@ -173,6 +202,7 @@ Program --|> AbstractTimeStamped : created_at / updated_at
 UserProgram --|> AbstractTimeStamped : created_at / updated_at
 UserProgramSession --|> AbstractTimeStamped : created_at / updated_at
 UserProgramFeedback --|> AbstractTimeStamped : created_at / updated_at
+AIUsageLog --|> AbstractTimeStamped : created_at / updated_at
 
 skinparam classArrowColor #FEF5E7
 skinparam classArrowFontColor #B9770E
@@ -185,6 +215,7 @@ legend right
 | 🟨 | Auth App |
 | 🟦 | Program App |
 | 🟩 | Tracking App |
+| 🟥 | AI Coach App |
 | Grey | Translation Tables |
 | Pastel | Abstract Base Models |
 endlegend

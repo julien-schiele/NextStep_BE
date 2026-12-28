@@ -1,6 +1,7 @@
 import json
 from django.db import transaction
 from django.utils.text import slugify
+from apps.programs.choices import Focus, Level
 from apps.programs.models import Exercise
 from django.core.management.base import BaseCommand
 
@@ -19,6 +20,17 @@ class Command(BaseCommand):
         if en_name and en_name.strip():
             return slugify(en_name).replace("-", "_")
         return None
+
+    @staticmethod
+    def get_choice_list(item, key, choices, idx):
+        """Validated list of choice values (upsert bypasses model validation)."""
+        values = item.get(key, [])
+        if not isinstance(values, list):
+            raise ValueError(f"ITEM #{idx}: '{key}' must be a list")
+        unknown = set(values) - set(choices.values)
+        if unknown:
+            raise ValueError(f"ITEM #{idx}: unknown {key} {sorted(unknown)}")
+        return values
 
     def upsert(self, data):
         created_count = 0
@@ -39,6 +51,8 @@ class Command(BaseCommand):
                 "image": item.get("image"),
                 "gif": item.get("gif"),
                 "video": item.get("video"),
+                "goals": self.get_choice_list(item, "goals", Focus, idx),
+                "levels": self.get_choice_list(item, "levels", Level, idx),
             }
 
             exercise, created = Exercise.objects.get_or_create(
