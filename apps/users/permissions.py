@@ -41,6 +41,10 @@ DEMO_EMAILS: frozenset[str] = frozenset(
 )
 
 
+def is_demo_user(user) -> bool:
+    return bool(user and user.is_authenticated and user.email in DEMO_EMAILS)
+
+
 class IsNotDemoUser(BasePermission):
     """
     Denies access to demo users on sensitive endpoints.
@@ -52,6 +56,6 @@ class IsNotDemoUser(BasePermission):
 
     def has_permission(self, request, view) -> bool:
         if request.user and request.user.is_authenticated:
-            return request.user.email not in DEMO_EMAILS
+            return not is_demo_user(request.user)
         # Unauthenticated requests → let through (IsAuthenticated will handle it)
         return True

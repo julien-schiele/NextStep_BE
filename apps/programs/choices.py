@@ -62,3 +62,8 @@ class FocusAxis(models.TextChoices):
     PROGRESSIVE_OVERLOAD = "progressive_overload", _("Progressive overload")
     DELOAD = "deload", _("Deload / recovery")
     MOVEMENT_EFFICIENCY = "movement_efficiency", _("Movement efficiency")
+
+
+class ProgramSource(models.TextChoices):
+    CATALOG = "catalog", _("Catalog")
+    AI = "ai", _("AI generated")

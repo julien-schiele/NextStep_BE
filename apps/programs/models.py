@@ -1,7 +1,11 @@
-from apps.programs.choices import Focus, FocusAxis, Level, PracticeZone, Resolution
+from apps.programs.choices import Focus, FocusAxis, Level, PracticeZone, ProgramSource, Resolution
 from apps.programs.services.program_validator import ProgramDataValidator
+from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
+from django.db.models import Q
 from django.core.exceptions import ValidationError
+from parler.managers import TranslatableManager, TranslatableQuerySet
 from parler.models import TranslatableModel, TranslatedFields
 from apps.utils.models import AbstractBaseUUID, AbstractTimeStamped
 from django.utils.text import slugify
@@ -42,6 +46,27 @@ class Exercise(AbstractBaseUUID, AbstractTimeStamped, TranslatableModel):
     gif = models.FileField(upload_to="exercises/gifs/", blank=True, null=True)
     video = models.URLField(blank=True, null=True)
 
+    # AI Coach grounding: exercises are pre-filtered in SQL by goal and level
+    # (docs/v2-ai-coach-spec.md, 4.1). No equipment field: the catalog is bodyweight only.
+    goals = ArrayField(
+        models.CharField(max_length=32, choices=Focus.choices),
+        default=list,
+        blank=True,
+        help_text=_("Program focuses this exercise fits."),
+    )
+    levels = ArrayField(
+        models.CharField(max_length=32, choices=Level.choices),
+        default=list,
+        blank=True,
+        help_text=_("Levels this exercise suits."),
+    )
+
+    class Meta:
+        indexes = [
+            GinIndex(fields=["goals"], name="exercise_goals_gin"),
+            GinIndex(fields=["levels"], name="exercise_levels_gin"),
+        ]
+
     def save(self, *args, **kwargs):
         # -------------------------------------------------
         # SLUG (EN only, safe for pylance / typing)
@@ -54,6 +79,15 @@ class Exercise(AbstractBaseUUID, AbstractTimeStamped, TranslatableModel):
 
     def __str__(self):
         return self.safe_translation_getter("name", any_language=True) or str(self.id)
+
+
+class ProgramQuerySet(TranslatableQuerySet):
+    def visible_to(self, user):
+        """Public catalog programs, plus the user's own (AI-generated, private) ones."""
+        visible = Q(is_public=True)
+        if user is not None and user.is_authenticated:
+            visible |= Q(owner=user)
+        return self.filter(visible)
 
 
 class Program(AbstractBaseUUID, AbstractTimeStamped, TranslatableModel):
@@ -102,6 +136,23 @@ class Program(AbstractBaseUUID, AbstractTimeStamped, TranslatableModel):
     content = models.JSONField(blank=True, default=dict)
 
     cycle_rhythm = models.JSONField(blank=True, default=dict)
+
+    # null = catalog program; set for AI-generated programs (private to their owner).
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="owned_programs",
+    )
+    source = models.CharField(
+        max_length=16,
+        choices=ProgramSource.choices,
+        default=ProgramSource.CATALOG,
+        db_index=True,
+    )
+
+    objects = TranslatableManager.from_queryset(ProgramQuerySet)()
 
 
     def save(self, *args, **kwargs):
